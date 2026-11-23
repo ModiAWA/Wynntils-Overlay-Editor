@@ -29,6 +29,7 @@ function loadCore() {
     'js/function-catalog.js',
     'js/editor-formatting.js',
     'js/editor-core.js',
+    'js/bar-overlay.js',
     'js/preview-controller.js',
     'js/function-browser.js',
     'js/ai-controller.js',
@@ -48,6 +49,7 @@ function loadCore() {
     PreviewController: context.WynntilsPreviewController,
     FunctionBrowser: context.WynntilsFunctionBrowser,
     AiController: context.WynntilsAiController,
+    BarOverlay: context.WynntilsBarOverlay,
     SandboxContext: context,
   };
 }
@@ -65,6 +67,7 @@ const {
   PreviewController,
   FunctionBrowser,
   AiController,
+  BarOverlay,
   SandboxContext,
 } = loadCore();
 
@@ -496,6 +499,104 @@ test('Chinese and English dictionaries use the same key set', () => {
   assert.deepEqual(Object.keys(Core.I18N.zh).sort(), Object.keys(Core.I18N.en).sort());
   assert.equal(Core.tr('zh', 'copyContent'), '复制内容');
   assert.equal(Core.tr('en', 'copyContent'), 'Copy Content');
+});
+
+test('bar overlay generator emits dynamic Content that renders the live ratio', () => {
+  const Parser = SandboxContext.WynntilsTemplateParser;
+  const build = (options) => {
+    const content = BarOverlay.buildContent(options);
+    const parsed = Parser.parseTemplate(content);
+    assert.equal(parsed.valid, true, `bar Content must parse: ${content}`);
+    const result = Simulator.evaluateTemplate(content, parsed);
+    assert.deepEqual([...result.warnings], [], `bar Content must not warn: ${content}`);
+    assert.deepEqual([...result.unsupportedFunctions], []);
+    return { content, text: result.text, cells: Canvas.parseFormattedText(result.text).lines[0] };
+  };
+  const cellsOf = (cells, color) => cells.filter((glyph) => glyph.style.color === color).length;
+
+  // 1000/1280 health over 10 cells floors to 7 filled and 3 track cells.
+  const health = build({});
+  assert.equal(cellsOf(health.cells, '#55FF55FF'), 7);
+  assert.equal(cellsOf(health.cells, '#3A3A3AFF'), 3);
+  assert.ok(health.text.endsWith('1000/1280'));
+  assert.ok(health.content.includes('clamp(percentage(capped_health);0;100)'));
+  assert.ok(health.content.includes('{current(capped_health)}/{cap(capped_health)}'));
+
+  // 82/100 mana over 12 cells floors to 9 forever-following filled cells.
+  const mana = build({
+    sourceId: 'capped_mana',
+    width: 12,
+    fillColor: '#55FFFF',
+    emptyColor: '#202020',
+    showValue: false,
+  });
+  assert.equal(cellsOf(mana.cells, '#55FFFFFF'), 9);
+  assert.equal(cellsOf(mana.cells, '#202020FF'), 3);
+  assert.doesNotMatch(mana.content, /current\(/);
+
+  // 91/100 sprint over 3 cells floors to 2, and a custom CappedValue works too.
+  const sprint = build({ sourceId: 'sprint', width: 3, showValue: false });
+  assert.equal(cellsOf(sprint.cells, '#55FF55FF'), 2);
+  assert.equal(cellsOf(sprint.cells, '#3A3A3AFF'), 1);
+  const custom = build({ sourceId: 'custom', customSource: 'capped(50;200)', width: 20 });
+  assert.equal(cellsOf(custom.cells, '#55FF55FF'), 5);
+  assert.equal(cellsOf(custom.cells, '#3A3A3AFF'), 15);
+
+  assert.throws(() => BarOverlay.buildContent({ fillColor: 'red' }), /Invalid bar color/);
+  assert.throws(() => BarOverlay.buildContent({ sourceId: 'nope' }), /Unknown bar source/);
+  assert.throws(
+    () => BarOverlay.buildContent({ sourceId: 'custom', customSource: '  ' }),
+    /custom bar source/,
+  );
+  assert.throws(() => BarOverlay.buildContent({ glyph: '"' }), /Invalid bar glyph/);
+  assert.throws(() => BarOverlay.buildContent({ glyph: '██' }), /Invalid bar glyph/);
+  assert.equal(BarOverlay.normalize({ width: 0 }).width, 1);
+  assert.equal(BarOverlay.normalize({ width: 999 }).width, 40);
+  assert.equal(BarOverlay.normalize({ width: 'abc' }).width, BarOverlay.DEFAULT_OPTIONS.width);
+
+  // Sources must stay CappedValue-returning and simulated, otherwise the bar breaks in game.
+  for (const source of BarOverlay.SOURCES) {
+    if (source.id === 'custom') continue;
+    const entry = Core.functionIndex.get(source.id);
+    assert.ok(entry, `bar source ${source.id} must exist in the function catalog`);
+    assert.equal(entry.r, 'CappedValue');
+    assert.equal(build({ sourceId: source.id, showValue: false }).cells.length > 0, true);
+  }
+});
+
+test('bar builder UI is wired with bilingual strings and a versioned script', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
+  assert.match(html, /js\/bar-overlay\.js\?v=\d+/);
+  assert.ok(html.indexOf('js/bar-overlay.js') < html.indexOf('js/app.js'));
+  for (const id of [
+    'barBuilder',
+    'barSourceInput',
+    'barWidthInput',
+    'barCustomSourceInput',
+    'barFillColorInput',
+    'barEmptyColorInput',
+    'barGlyphInput',
+    'barShowValueInput',
+    'barOutput',
+    'barInsertButton',
+    'barError',
+  ]) {
+    assert.match(html, new RegExp(`id="${id}"`), `missing bar builder control: ${id}`);
+  }
+  const markup = html.slice(html.indexOf('id="barBuilder"'), html.indexOf('id="advancedSettings"'));
+  const keys = [...markup.matchAll(/data-i18n(?:-placeholder|-aria-label)?="([^"]+)"/g)].map(
+    (match) => match[1],
+  );
+  assert.ok(keys.length >= 15, 'the bar builder must be fully translated');
+  for (const lang of ['zh', 'en']) {
+    for (const key of keys) {
+      assert.notEqual(Core.tr(lang, key), key, `missing ${lang} string: ${key}`);
+    }
+  }
+  assert.match(app, /WynntilsBarOverlay/);
+  assert.match(app, /BarOverlay\.buildContent/);
+  assert.match(app, /Core\.insertContent\(/);
 });
 
 test('draft storage persists only the explicit Info Box configuration whitelist', () => {

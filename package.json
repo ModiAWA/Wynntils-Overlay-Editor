@@ -9,8 +9,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "format": "prettier --write \"README.md\" \"README.en.md\" \"LICENSES/README.md\" \"docs/**/*.md\" \".github/**/*.{yml,yaml}\" \"index.html\" \"styles.css\" \"js/{ai-assistant,ai-controller,app,canvas-renderer,draft-store,editor-core,editor-formatting,function-browser,function-catalog,functions.zh,markdown-renderer,preview-controller,simulation-profile,template-highlighter,template-parser,template-simulator}.js\" \"js/resources.generated.js\" \"playwright.config.js\" \"tests/**/*.{js,mjs}\" \"scripts/**/*.mjs\"",
-    "check": "prettier --check \"README.md\" \"README.en.md\" \"LICENSES/README.md\" \"docs/**/*.md\" \".github/**/*.{yml,yaml}\" \"index.html\" \"styles.css\" \"js/{ai-assistant,ai-controller,app,canvas-renderer,draft-store,editor-core,editor-formatting,function-browser,function-catalog,functions.zh,markdown-renderer,preview-controller,simulation-profile,template-highlighter,template-parser,template-simulator}.js\" \"js/resources.generated.js\" \"playwright.config.js\" \"tests/**/*.{js,mjs}\" \"scripts/**/*.mjs\" && node scripts/check-js.mjs && node scripts/sync-cache-versions.mjs --check && git diff --check",
+    "format": "prettier --write \"README.md\" \"README.en.md\" \"LICENSES/README.md\" \"docs/**/*.md\" \".github/**/*.{yml,yaml}\" \"index.html\" \"styles.css\" \"js/*.js\" \"!js/functions.generated.js\" \"playwright.config.js\" \"tests/**/*.{js,mjs}\" \"scripts/**/*.mjs\"",
+    "check": "prettier --check \"README.md\" \"README.en.md\" \"LICENSES/README.md\" \"docs/**/*.md\" \".github/**/*.{yml,yaml}\" \"index.html\" \"styles.css\" \"js/*.js\" \"!js/functions.generated.js\" \"playwright.config.js\" \"tests/**/*.{js,mjs}\" \"scripts/**/*.mjs\" && node scripts/check-js.mjs && node scripts/sync-cache-versions.mjs --check && git diff --check",
     "test": "node --test tests/editor.test.js && playwright test --config playwright.config.js"
   },
   "devDependencies": {

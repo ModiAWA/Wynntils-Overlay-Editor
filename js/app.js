@@ -9,6 +9,7 @@
   const PreviewController = window.WynntilsPreviewController;
   const FunctionBrowser = window.WynntilsFunctionBrowser;
   const DraftStore = window.WynntilsDraftStore;
+  const BarOverlay = window.WynntilsBarOverlay;
   const requiredModules = {
     WynntilsEditorCore: Core,
     WynntilsCanvasRenderer: Canvas,
@@ -18,6 +19,7 @@
     WynntilsPreviewController: PreviewController,
     WynntilsFunctionBrowser: FunctionBrowser,
     WynntilsDraftStore: DraftStore,
+    WynntilsBarOverlay: BarOverlay,
   };
   const missingModules = Object.entries(requiredModules)
     .filter(([, value]) => !value)
@@ -109,6 +111,15 @@
     'backgroundColor',
     'backgroundBorderWidth',
   ];
+  const barFields = {
+    source: $('#barSourceInput'),
+    width: $('#barWidthInput'),
+    customSource: $('#barCustomSourceInput'),
+    fillColor: $('#barFillColorInput'),
+    emptyColor: $('#barEmptyColorInput'),
+    glyph: $('#barGlyphInput'),
+    showValue: $('#barShowValueInput'),
+  };
   const contentHighlight = $('#contentHighlight');
   const contentHighlightLayer = contentHighlight.parentElement;
   const previewRenderer = new Canvas.MinecraftCanvasRenderer($('#overlayPreview'));
@@ -152,6 +163,7 @@
     renderTemplateOptions();
     renderFunctions($('#functionSearch').value);
     renderGlyphPalette();
+    updateBarBuilder();
     renderValidation();
     renderPreview();
     updateAiKeyToggle();
@@ -380,6 +392,56 @@
     rememberContentSelection();
     input.dispatchEvent(new Event('input', { bubbles: true }));
     showToast(t('glyphInserted', { label: entry.label }));
+  }
+
+  function barOptionsFromForm() {
+    return {
+      sourceId: barFields.source.value,
+      customSource: barFields.customSource.value,
+      width: Number(barFields.width.value),
+      fillColor: barFields.fillColor.value,
+      emptyColor: barFields.emptyColor.value,
+      glyph: barFields.glyph.value,
+      showValue: barFields.showValue.checked,
+    };
+  }
+
+  function updateBarBuilder() {
+    if (!barFields.source) return '';
+    const output = $('#barOutput');
+    const error = $('#barError');
+    const insertButton = $('#barInsertButton');
+    const customField = $('#barCustomSourceField');
+    if (customField) customField.hidden = barFields.source.value !== 'custom';
+    let content = '';
+    let failure = '';
+    try {
+      content = BarOverlay.buildContent(barOptionsFromForm());
+    } catch (_error) {
+      failure = t('barInvalid');
+    }
+    if (output) output.textContent = content || '—';
+    if (error) error.textContent = failure;
+    if (insertButton) insertButton.disabled = !content;
+    return content;
+  }
+
+  function insertBarContent() {
+    const content = updateBarBuilder();
+    if (!content) return;
+    const input = fields.content;
+    const result = Core.insertContent(
+      input.value,
+      contentSelection.start,
+      contentSelection.end,
+      content,
+    );
+    input.value = result.value;
+    input.focus({ preventScroll: true });
+    input.setSelectionRange(result.caret, result.caret);
+    rememberContentSelection();
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    showToast(t('barInserted'));
   }
 
   function updateAiKeyToggle() {
@@ -1112,6 +1174,13 @@
       if (!button) return;
       insertGlyph({ label: button.dataset.glyphLabel, value: button.dataset.glyphInsertion });
     });
+    if (barFields.source) {
+      for (const field of Object.values(barFields)) {
+        field.addEventListener('input', updateBarBuilder);
+        field.addEventListener('change', updateBarBuilder);
+      }
+      $('#barInsertButton').addEventListener('click', insertBarContent);
+    }
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || $('#glyphPicker').hidden || $('#aiAssistantDialog').open)
         return;

@@ -540,6 +540,46 @@ body.wynntils-overlay-editor-standalone > #wynntils-overlay-editor {
   .advanced-body > .field-grid + .field-grid {
     margin-top: 16px;
   }
+  .bar-builder .bar-help {
+    margin: 0 0 4px;
+  }
+  .bar-builder .field-grid {
+    margin-top: 13px;
+  }
+  .bar-builder .bar-custom-source {
+    margin-top: 13px;
+  }
+  .bar-custom-source[hidden] {
+    display: none;
+  }
+  .bar-builder-row {
+    align-items: end;
+  }
+  .bar-output-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+    margin-top: 13px;
+  }
+  .bar-output {
+    flex: 1;
+    min-width: 0;
+    max-height: 116px;
+    overflow: auto;
+    padding: 9px 10px;
+    border: 1px solid var(--woe-border);
+    border-radius: 7px;
+    background: var(--woe-code);
+    color: var(--woe-code-text);
+    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+    font-size: 11px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .bar-output-row .mini-button {
+    flex: none;
+  }
   .validation-message {
     min-height: 20px;
     margin-top: 18px;

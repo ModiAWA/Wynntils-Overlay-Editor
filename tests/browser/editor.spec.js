@@ -349,3 +349,39 @@ for (const width of [1440, 768, 700]) {
     else expect(boxes.preview.y).toBeLessThan(boxes.form.y);
   });
 }
+
+test('bar builder previews and inserts dynamic bar Content', async ({ page }) => {
+  const builder = page.locator('#barBuilder');
+  expect(await builder.evaluate((node) => node.open)).toBe(false);
+  await builder.locator('summary').click();
+  expect(await builder.evaluate((node) => node.open)).toBe(true);
+
+  const output = page.locator('#barOutput');
+  await expect(output).toContainText('with_color(styled_text(repeat("█"');
+  await expect(output).toContainText('percentage(capped_health);0;100');
+
+  await page.locator('#barWidthInput').fill('6');
+  await expect(output).toContainText(';6);100');
+
+  const customField = page.locator('#barCustomSourceField');
+  await expect(customField).toBeHidden();
+  await page.locator('#barSourceInput').selectOption('custom');
+  await expect(customField).toBeVisible();
+  await page.locator('#barCustomSourceInput').fill('capped(30;120)');
+  await expect(output).toContainText('percentage(capped(30;120))');
+
+  await page.locator('#barCustomSourceInput').fill('  ');
+  await expect(page.locator('#barInsertButton')).toBeDisabled();
+  await expect(page.locator('#barError')).not.toHaveText('');
+
+  await page.locator('#barSourceInput').selectOption('capped_health');
+  await expect(page.locator('#barError')).toHaveText('');
+  await expect(page.locator('#barInsertButton')).toBeEnabled();
+
+  const before = await page.locator('#contentInput').inputValue();
+  await page.locator('#barInsertButton').click();
+  const after = await page.locator('#contentInput').inputValue();
+  expect(after).not.toBe(before);
+  expect(after).toContain('with_color(styled_text(repeat("█"');
+  expect(after).toContain('{current(capped_health)}/{cap(capped_health)}');
+});
