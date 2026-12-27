@@ -30,6 +30,7 @@ See the [user guide](docs/en-US/user/README.md) for the complete editing workflo
 
 - Edit Wynntils Content directly in the browser while preserving input method, selection, undo, and keyboard behavior.
 - Offline function search, syntax highlighting, validation, examples, and Canvas preview.
+- Bar overlay builder: configure the source, width, colors, and cell glyph to generate progress-bar Content whose fill follows the live ratio.
 - Explicit example values or placeholders for functions that depend on live game state.
 - Optional OpenAI-compatible assistant; it never overwrites Content automatically and requires confirmation before applying a proposal.
 - Drafts store only the explicit Info Box configuration whitelist, never API keys, endpoints, models, or AI conversations.

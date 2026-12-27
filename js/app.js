@@ -9,6 +9,7 @@
   const PreviewController = window.WynntilsPreviewController;
   const FunctionBrowser = window.WynntilsFunctionBrowser;
   const DraftStore = window.WynntilsDraftStore;
+  const BarOverlay = window.WynntilsBarOverlay;
   const requiredModules = {
     WynntilsEditorCore: Core,
     WynntilsCanvasRenderer: Canvas,
@@ -18,6 +19,7 @@
     WynntilsPreviewController: PreviewController,
     WynntilsFunctionBrowser: FunctionBrowser,
     WynntilsDraftStore: DraftStore,
+    WynntilsBarOverlay: BarOverlay,
   };
   const missingModules = Object.entries(requiredModules)
     .filter(([, value]) => !value)
@@ -48,6 +50,7 @@
     aiBusy: false,
     aiModelsBusy: false,
     undoConfig: null,
+    barUndo: null,
     draftNotice: null,
   };
   let aiRequestController = null;
@@ -109,6 +112,15 @@
     'backgroundColor',
     'backgroundBorderWidth',
   ];
+  const barFields = {
+    source: $('#barSourceInput'),
+    width: $('#barWidthInput'),
+    customSource: $('#barCustomSourceInput'),
+    fillColor: $('#barFillColorInput'),
+    emptyColor: $('#barEmptyColorInput'),
+    glyph: $('#barGlyphInput'),
+    showValue: $('#barShowValueInput'),
+  };
   const contentHighlight = $('#contentHighlight');
   const contentHighlightLayer = contentHighlight.parentElement;
   const previewRenderer = new Canvas.MinecraftCanvasRenderer($('#overlayPreview'));
@@ -152,6 +164,7 @@
     renderTemplateOptions();
     renderFunctions($('#functionSearch').value);
     renderGlyphPalette();
+    updateBarBuilder();
     renderValidation();
     renderPreview();
     updateAiKeyToggle();
@@ -381,6 +394,119 @@
     rememberContentSelection();
     input.dispatchEvent(new Event('input', { bubbles: true }));
     showToast(t('glyphInserted', { label: entry.label }));
+  }
+
+  function barOptionsFromForm() {
+    return {
+      sourceId: barFields.source.value,
+      customSource: barFields.customSource.value,
+      width: Number(barFields.width.value),
+      fillColor: barFields.fillColor.value,
+      emptyColor: barFields.emptyColor.value,
+      glyph: barFields.glyph.value,
+      showValue: barFields.showValue.checked,
+    };
+  }
+
+  function renderBarSample(content) {
+    const preview = $('#barPreview');
+    preview.replaceChildren();
+    if (!content) return;
+    const result = Core.evaluateTemplate(content);
+    if (result.warnings.length || result.unsupportedFunctions.length) {
+      preview.textContent = t('barNoSample');
+      return;
+    }
+    // Read the actual simulated glyphs so the preview follows the exported expression.
+    const cells = Canvas.parseFormattedText(result.text).lines[0];
+    const track = document.createElement('bdi');
+    const width = barFields.width.valueAsNumber;
+    track.style.setProperty('--bar-cells', width);
+    preview.append(track);
+    let color;
+    let run;
+    for (const cell of cells.slice(0, width)) {
+      if (!run || color !== cell.style.color) {
+        color = cell.style.color;
+        run = document.createElement('span');
+        run.style.color = color;
+        track.append(run);
+      }
+      run.textContent += cell.char;
+    }
+    preview.append(
+      cells
+        .slice(width)
+        .map((cell) => cell.char)
+        .join(''),
+    );
+  }
+
+  function updateBarBuilder() {
+    if (!barFields.source) return '';
+    const custom = barFields.source.value === 'custom';
+    $('#barCustomSourceField').hidden = !custom;
+    const invalidWidth = !barFields.width.value || !barFields.width.validity.valid;
+    let content = '';
+    let failure = '';
+    if (invalidWidth) {
+      failure = t('barWidthInvalid');
+    } else {
+      try {
+        content = BarOverlay.buildContent(barOptionsFromForm(), state.lang);
+      } catch (error) {
+        failure = custom && error instanceof TypeError ? error.message : t('barInvalid');
+      }
+    }
+    barFields.width.setAttribute('aria-invalid', String(invalidWidth));
+    barFields.customSource.setAttribute(
+      'aria-invalid',
+      String(custom && !invalidWidth && !content),
+    );
+    $('#barOutput').textContent = content || '—';
+    $('#barError').textContent = failure;
+    $('#barInsertButton').disabled = !content;
+    $('#barCopyButton').disabled = !content;
+    renderBarSample(content);
+    return content;
+  }
+
+  async function copyBarContent() {
+    const content = updateBarBuilder();
+    if (!content) return;
+    try {
+      await navigator.clipboard.writeText(content);
+      showToast(t('barCopied'));
+    } catch {
+      $('#barCode').open = true;
+      const range = document.createRange();
+      range.selectNodeContents($('#barOutput'));
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      showToast(t('contentCopyFailed'));
+    }
+  }
+
+  function insertBarContent() {
+    const content = updateBarBuilder();
+    if (!content) return;
+    const input = fields.content;
+    const result = Core.insertContent(
+      input.value,
+      contentSelection.start,
+      contentSelection.end,
+      content,
+    );
+    state.undoConfig = Core.clone(configFromForm());
+    state.barUndo = { before: state.undoConfig, after: result.value, ...contentSelection };
+    $('#undoConfigButton').disabled = false;
+    input.value = result.value;
+    input.focus({ preventScroll: true });
+    input.setSelectionRange(result.caret, result.caret);
+    rememberContentSelection();
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    showToast(t('barInserted'));
   }
 
   function updateAiKeyToggle() {
@@ -1053,7 +1179,8 @@
       return;
     }
     container.setAttribute('role', 'listbox');
-    const results = functionBrowser.search(normalizedQuery, 24);
+    const matches = functionBrowser.search(normalizedQuery, Core.functions.length);
+    const results = matches.slice(0, 24);
     $('#functionSearch').setAttribute('aria-expanded', 'true');
     if (!results.length) {
       const empty = document.createElement('p');
@@ -1064,7 +1191,10 @@
       return;
     }
     results.forEach((entry) => makeFunctionButton(entry, container));
-    $('#functionResultsStatus').textContent = t('functionSearchCount', { count: results.length });
+    $('#functionResultsStatus').textContent = t(
+      matches.length > results.length ? 'functionSearchLimited' : 'functionSearchCount',
+      { count: matches.length, shown: results.length },
+    );
   }
 
   function closeFunctionResults() {
@@ -1153,13 +1283,16 @@
       scheduleDraftSave();
     });
     $('#configForm').addEventListener('input', (event) => {
+      if (event.target.closest('#barBuilder')) return;
       if (event.target === fields.content) {
         rememberContentSelection();
         renderContentCount();
       }
       scheduleRender();
     });
-    $('#configForm').addEventListener('change', scheduleRender);
+    $('#configForm').addEventListener('change', (event) => {
+      if (!event.target.closest('#barBuilder')) scheduleRender();
+    });
     fields.content.addEventListener('scroll', syncContentHighlightScroll, { passive: true });
     for (const eventName of ['click', 'keyup', 'select']) {
       fields.content.addEventListener(eventName, rememberContentSelection);
@@ -1178,6 +1311,29 @@
       if (!button) return;
       insertGlyph({ label: button.dataset.glyphLabel, value: button.dataset.glyphInsertion });
     });
+    if (barFields.source) {
+      for (const field of Object.values(barFields)) {
+        field.addEventListener('input', updateBarBuilder);
+        field.addEventListener('change', updateBarBuilder);
+      }
+      $('#barInsertButton').addEventListener('click', insertBarContent);
+      $('#barCopyButton').addEventListener('click', copyBarContent);
+      fields.content.addEventListener('keydown', (event) => {
+        if (
+          !(event.ctrlKey || event.metaKey) ||
+          event.shiftKey ||
+          event.altKey ||
+          event.key.toLowerCase() !== 'z' ||
+          event.isComposing
+        )
+          return;
+        const undo = state.barUndo;
+        if (undo && undo.before === state.undoConfig && fields.content.value === undo.after) {
+          event.preventDefault();
+          $('#undoConfigButton').click();
+        }
+      });
+    }
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || $('#glyphPicker').hidden || $('#aiAssistantDialog').open)
         return;
@@ -1316,9 +1472,19 @@
         return;
       }
       const previous = state.undoConfig;
+      const bar = state.barUndo;
+      state.barUndo = null;
       state.undoConfig = null;
       $('#undoConfigButton').disabled = true;
-      loadConfig(previous);
+      if (bar?.before === previous) {
+        const input = fields.content;
+        input.value = previous.content;
+        input.focus({ preventScroll: true });
+        input.setSelectionRange(bar.start, bar.end);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      } else {
+        loadConfig(previous);
+      }
       scheduleDraftSave();
     });
     $('#loadIncomingDraftButton').addEventListener('click', () => {

@@ -9,6 +9,8 @@ Static entry point
   ├─ Native textarea + highlight layer
   ├─ template-parser / editor-core
   │    └─ parsing, ranges, validation, and diagnostics
+  ├─ bar-overlay
+  │    └─ Bar Content generation (pure functions)
   ├─ template-simulator + simulation-profile
   │    └─ fixed example state, type checks, placeholders, and length budget
   └─ preview-controller

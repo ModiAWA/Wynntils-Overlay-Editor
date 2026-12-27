@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>Wynntils Overlay Editor</title>
-    <link rel="stylesheet" href="styles.css?v=23" />
+    <link rel="stylesheet" href="styles.css?v=27" />
   </head>
   <body class="wynntils-overlay-editor-standalone">
     <div id="wynntils-overlay-editor">
@@ -135,7 +135,7 @@
                   aria-describedby="templateDescription templateHelp"
                 ></select>
                 <small id="templateDescription" class="help template-description"></small>
-                <small class="help" data-i18n="templateHelp"
+                <small id="templateHelp" class="help" data-i18n="templateHelp"
                   >先载入一个接近需求的示例，再按自己的想法修改。</small
                 >
               </label>
@@ -296,6 +296,126 @@
                 >
                 <small class="error" id="enabledTemplateError" role="alert"></small>
               </label>
+
+              <details class="advanced-settings bar-builder" id="barBuilder">
+                <summary class="advanced-summary" data-i18n="barTitle">Bar 叠层生成器</summary>
+                <div class="advanced-body">
+                  <p class="help bar-help" data-i18n="barHelp">
+                    选择数据源与外观，生成可以直接粘贴进游戏的进度条
+                    Content；填充长度由游戏按实时比例计算。
+                  </p>
+                  <div class="field-grid two">
+                    <label class="field">
+                      <span class="field-label"
+                        ><span data-i18n="barSourceLabel">数据源</span></span
+                      >
+                      <select id="barSourceInput">
+                        <option value="capped_health" data-i18n="barSourceHealth">生命值</option>
+                        <option value="capped_mana" data-i18n="barSourceMana">法力值</option>
+                        <option value="sprint" data-i18n="barSourceSprint">冲刺耐力</option>
+                        <option value="custom" data-i18n="barSourceCustom">
+                          自定义 CappedValue
+                        </option>
+                      </select>
+                    </label>
+                    <label class="field">
+                      <span class="field-label"
+                        ><span data-i18n="barWidthLabel">宽度（格）</span></span
+                      >
+                      <input
+                        id="barWidthInput"
+                        aria-describedby="barWidthHelp barError"
+                        type="number"
+                        min="1"
+                        max="40"
+                        step="1"
+                        value="10"
+                      />
+                      <small id="barWidthHelp" class="help" data-i18n="barWidthHelp"
+                        >1–40 格。</small
+                      >
+                    </label>
+                  </div>
+                  <label class="field bar-custom-source" id="barCustomSourceField" hidden>
+                    <span class="field-label"
+                      ><span data-i18n="barCustomSourceLabel">自定义数据源表达式</span></span
+                    >
+                    <input
+                      id="barCustomSourceInput"
+                      aria-describedby="barCustomHelp barError"
+                      type="text"
+                      spellcheck="false"
+                      value="capped_health"
+                      data-i18n-placeholder="barCustomSourcePlaceholder"
+                      placeholder="例如：capped(50;200)"
+                    />
+                    <small id="barCustomHelp" class="help" data-i18n="barCustomSourceHelp"
+                      >填写返回 CappedValue 的表达式，例如 capped(50;200)。</small
+                    >
+                  </label>
+                  <div class="field-grid two">
+                    <label class="field">
+                      <span class="field-label"
+                        ><span data-i18n="barFillColorLabel">填充颜色</span></span
+                      >
+                      <input id="barFillColorInput" type="color" value="#55ff55" />
+                    </label>
+                    <label class="field">
+                      <span class="field-label"
+                        ><span data-i18n="barEmptyColorLabel">轨道颜色</span></span
+                      >
+                      <input id="barEmptyColorInput" type="color" value="#3a3a3a" />
+                    </label>
+                  </div>
+                  <div class="field-grid two bar-builder-row">
+                    <label class="field">
+                      <span class="field-label"
+                        ><span data-i18n="barGlyphLabel">填充字符</span></span
+                      >
+                      <select id="barGlyphInput">
+                        <option value="█" selected>█</option>
+                        <option value="▰">▰</option>
+                        <option value="▬">▬</option>
+                        <option value="■">■</option>
+                      </select>
+                    </label>
+                    <label class="toggle-row">
+                      <input id="barShowValueInput" type="checkbox" checked />
+                      <span class="toggle" aria-hidden="true"></span>
+                      <span class="toggle-value" data-i18n="barShowValueLabel"
+                        >显示当前值/上限</span
+                      >
+                    </label>
+                  </div>
+                  <small class="error" id="barError" role="alert"></small>
+                  <div class="bar-sample">
+                    <span class="help" data-i18n="barSample">效果预览（示例数据）</span>
+                    <div id="barPreview" dir="ltr"></div>
+                  </div>
+                  <details id="barCode">
+                    <summary data-i18n="barCode">查看生成的表达式</summary>
+                    <code id="barOutput" class="bar-output"></code>
+                  </details>
+                  <div class="bar-output-row">
+                    <button
+                      type="button"
+                      id="barCopyButton"
+                      class="mini-button"
+                      data-i18n="barCopy"
+                    >
+                      复制进度条
+                    </button>
+                    <button
+                      type="button"
+                      id="barInsertButton"
+                      class="mini-button"
+                      data-i18n="barInsert"
+                    >
+                      插入到 Content
+                    </button>
+                  </div>
+                </div>
+              </details>
 
               <details class="advanced-settings" id="advancedSettings">
                 <summary class="advanced-summary" data-i18n="advancedSettings">高级设置</summary>
@@ -630,10 +750,11 @@
     <script src="js/ai-assistant.js?v=11"></script>
     <script src="js/function-catalog.js?v=2"></script>
     <script src="js/editor-formatting.js?v=3"></script>
-    <script src="js/editor-core.js?v=26"></script>
+    <script src="js/editor-core.js?v=30"></script>
+    <script src="js/bar-overlay.js?v=3"></script>
     <script src="js/preview-controller.js?v=3"></script>
     <script src="js/function-browser.js?v=1"></script>
     <script src="js/ai-controller.js?v=1"></script>
-    <script src="js/app.js?v=27"></script>
+    <script src="js/app.js?v=29"></script>
   </body>
 </html>

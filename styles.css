@@ -608,6 +608,79 @@ body.wynntils-overlay-editor-standalone > #wynntils-overlay-editor {
   .advanced-body > .field-grid + .field-grid {
     margin-top: 16px;
   }
+  .bar-builder .bar-help {
+    margin: 0 0 4px;
+  }
+  .bar-builder .field-grid {
+    margin-top: 13px;
+  }
+  .bar-builder .bar-custom-source {
+    margin-top: 13px;
+  }
+  .bar-custom-source[hidden] {
+    display: none;
+  }
+  .bar-builder-row {
+    align-items: end;
+  }
+  .bar-sample {
+    margin: 12px 0;
+    min-width: 0;
+  }
+  #barPreview {
+    container-type: inline-size;
+    margin-top: 6px;
+    padding: 12px 8px;
+    background: #14171c;
+    color: white;
+    border-radius: 7px;
+    text-align: center;
+    font: 16px/1.5 monospace;
+    overflow-wrap: anywhere;
+  }
+  #barPreview bdi {
+    display: inline-block;
+    white-space: nowrap;
+    font-size: min(16px, calc(100cqi / var(--bar-cells)));
+    vertical-align: middle;
+  }
+  #barPreview:empty,
+  #barError:empty {
+    display: none;
+  }
+  #barCode summary {
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--woe-accent);
+    padding: 5px 0;
+  }
+  .bar-output-row {
+    flex-wrap: wrap;
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+    margin-top: 13px;
+  }
+  .bar-output {
+    display: block;
+    min-width: 0;
+    max-height: 116px;
+    overflow: auto;
+    padding: 9px 10px;
+    border: 1px solid var(--woe-border);
+    border-radius: 7px;
+    background: var(--woe-code);
+    color: var(--woe-code-text);
+    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+    font-size: 11px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .bar-output-row .mini-button {
+    flex: 1 0 auto;
+    min-height: 36px;
+  }
   .validation-message {
     min-height: 20px;
     margin-top: 18px;

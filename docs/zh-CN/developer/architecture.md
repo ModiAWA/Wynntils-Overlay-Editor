@@ -9,6 +9,8 @@
   ├─ 原生 textarea + 高亮层
   ├─ template-parser / editor-core
   │    └─ 解析、范围、校验和诊断
+  ├─ bar-overlay
+  │    └─ Bar Content 生成（纯函数）
   ├─ template-simulator + simulation-profile
   │    └─ 固定示例状态、类型检查、占位和总长度预算
   └─ preview-controller

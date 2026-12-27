@@ -43,6 +43,7 @@ Upstream snapshot checks are separate from the daily `pnpm check` and `pnpm test
 - js/editor-core.js: editor compatibility facade, validation, and example configuration.
 - js/editor-formatting.js: formatting, format-code scanning, color application, and text insertion.
 - js/template-simulator.js: safe simulation with fixed example state.
+- js/bar-overlay.js: Bar (progress bar) Content generator with no page DOM dependency.
 - js/canvas-renderer.js: formatting codes, font providers, control sequences, and Canvas glyph rendering.
 - js/preview-controller.js: preview state, warnings, and render scheduling.
 - js/function-catalog.js: function index, aliases, categories, search, and insertion examples.
