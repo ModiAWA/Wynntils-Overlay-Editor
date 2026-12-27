@@ -668,6 +668,28 @@ test('format-code scanning ignores braces and ampersands inside quoted expressio
   assert.equal(Core.lintContent('prefix &z suffix', 'zh').valid, false);
 });
 
+test('function insertion helper exposes the first example argument range', () => {
+  const selection = (name) => {
+    const insertion = Core.functionInsertion(Core.functionIndex.get(name));
+    return Core.functionInsertionSelection(insertion, 4);
+  };
+  for (const name of ['concat', 'greater_than', 'location', 'if_string']) {
+    const insertion = Core.functionInsertion(Core.functionIndex.get(name));
+    const range = selection(name);
+    assert.ok(range, `${name} should expose an argument selection`);
+    const selected = insertion.slice(range.start - 4, range.end - 4);
+    assert.ok(selected.length > 0, `${name} selection must not be empty`);
+    const parsed = SandboxContext.WynntilsTemplateParser.parseTemplate(insertion);
+    const first = parsed.expressions[0].expression.args[0];
+    assert.equal(selected, first.kind === 'String' ? first.value : first.raw, name);
+  }
+  assert.equal(selection('fps'), null);
+  const concatInsertion = Core.functionInsertion(Core.functionIndex.get('concat'));
+  const range = Core.functionInsertionSelection(concatInsertion, 0);
+  assert.equal(concatInsertion.slice(range.start, range.end), 'Example');
+  assert.deepEqual(JSON.parse(JSON.stringify(range)), { start: range.start, end: range.end });
+});
+
 test('manual content insertion replaces the selected range and advances the caret', () => {
   const replaced = Core.insertContent('ABC', 1, 2, '\uE040');
   assert.equal(replaced.value, 'A\uE040C');

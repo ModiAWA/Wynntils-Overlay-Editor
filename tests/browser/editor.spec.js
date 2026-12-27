@@ -59,6 +59,79 @@ test('function catalog stays lazy and supports its complete keyboard flow', asyn
   ).toBe('none');
 });
 
+test('page header introduces the workflow and template hints follow the selection', async ({
+  page,
+}) => {
+  const header = page.locator('.page-header');
+  await expect(header).toBeVisible();
+  await expect(page.locator('#pageTitle')).toHaveText('Wynntils Overlay Editor');
+  await expect(page.locator('.page-eyebrow')).toHaveText('Wynntils Info Box 编辑器');
+  await expect(page.locator('#quickSteps summary')).toHaveText('快速上手');
+  await page.locator('#quickSteps summary').click();
+  await expect(header).toContainText('选择示例');
+  await expect(page.locator('#templateDescription')).toContainText('帧率');
+  await page.locator('#templateSelect').selectOption('general-info');
+  await expect(page.locator('#templateDescription')).toContainText('Lootrun');
+
+  await page.locator('#languageButton').click();
+  await expect(page.locator('#wynntils-overlay-editor')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('#quickSteps summary')).toHaveText('Quick start');
+  await expect(page.locator('.page-eyebrow')).toHaveText('Wynntils Info Box editor');
+  await expect(page.locator('#templateDescription')).toContainText('World, money');
+});
+
+test('content counter tracks length and validation issues focus their fields', async ({ page }) => {
+  const content = page.locator('#contentInput');
+  const count = page.locator('#contentCount');
+  await content.fill('&a{fps} FPS');
+  await expect(count).toContainText('11');
+  await expect(count).toContainText('4096');
+  await content.fill('x'.repeat(4100));
+  await expect(count).toHaveClass(/is-over-limit/);
+
+  await content.fill('{not_a_function}');
+  const validation = page.locator('#validationMessage');
+  await expect(validation).toContainText('1');
+  const issue = validation.locator('.lint-issue-button').first();
+  await expect(issue).toContainText('not_a_function');
+  await page.locator('#enabledTemplateInput').focus();
+  await issue.click();
+  await expect(content).toBeFocused();
+
+  await page.locator('#enabledTemplateInput').fill('fps');
+  await expect(validation).toContainText('2');
+  await validation.locator('.lint-issue-button', { hasText: 'Boolean' }).click();
+  await expect(page.locator('#enabledTemplateInput')).toBeFocused();
+});
+
+test('inserted function examples select their first argument for quick replacement', async ({
+  page,
+}) => {
+  const content = page.locator('#contentInput');
+  await content.fill('prefix ');
+  await page.locator('#functionSearch').fill('gt');
+  await page.locator('#functionSearch').press('ArrowDown');
+  await page.locator('#functionSearch').press('Enter');
+  await expect(content).toHaveValue('prefix {greater_than(1.5;1.5)}');
+  expect(
+    await content.evaluate((node) => node.value.slice(node.selectionStart, node.selectionEnd)),
+  ).toBe('1.5');
+});
+
+test('AI dialog keeps connection settings collapsed once credentials are entered', async ({
+  page,
+}) => {
+  await expect(page.locator('#aiSettings')).not.toHaveAttribute('open', '');
+  await page.locator('#openAiAssistantButton').click();
+  await expect(page.locator('#aiSettings')).toHaveAttribute('open', '');
+  await page.locator('#aiEndpointInput').fill('https://example.com/v1');
+  await page.locator('#aiModelInput').fill('example-model');
+  await page.locator('#closeAiAssistantButton').click();
+  await page.locator('#openAiAssistantButton').click();
+  await expect(page.locator('#aiSettings')).not.toHaveAttribute('open', '');
+  await expect(page.locator('#aiPromptInput')).toBeFocused();
+});
+
 test('editor exposes a coherent heading and form description tree', async ({ page }) => {
   await expect(page.locator('h1#pageTitle')).toHaveText('Wynntils Overlay Editor');
   await expect(page.locator('#previewTitle, #formTitle, #searchTitle')).toHaveCount(3);

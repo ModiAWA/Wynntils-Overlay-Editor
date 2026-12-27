@@ -182,6 +182,51 @@ body.wynntils-overlay-editor-standalone > #wynntils-overlay-editor {
     padding: 14px 0 56px;
     container: workspace / inline-size;
   }
+  .page-header {
+    margin: 0 0 18px;
+  }
+  .page-eyebrow {
+    margin: 0 0 4px;
+    color: var(--woe-accent);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .page-title {
+    font-size: 24px;
+    line-height: 1.2;
+  }
+  .page-lead {
+    max-width: 68ch;
+    margin: 7px 0 0;
+    color: var(--woe-muted);
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .quick-steps {
+    margin: 12px 0 0;
+    border: 1px solid var(--woe-border);
+    border-radius: 8px;
+    background: var(--woe-subtle);
+    font-size: 12px;
+  }
+  .quick-steps > summary {
+    padding: 9px 12px;
+    color: var(--woe-accent);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .quick-steps ol {
+    margin: 0;
+    padding: 0 14px 12px 32px;
+    color: var(--woe-muted);
+    line-height: 1.6;
+  }
+  .quick-steps li + li {
+    margin-top: 4px;
+  }
   h1,
   h2 {
     margin: 0;
@@ -438,6 +483,29 @@ body.wynntils-overlay-editor-standalone > #wynntils-overlay-editor {
     font-size: 11px;
     line-height: 1.5;
   }
+  .content-meta {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .content-count {
+    flex: 0 0 auto;
+    color: var(--woe-muted);
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+  .content-count.is-over-limit {
+    color: var(--woe-danger);
+    font-weight: 700;
+  }
+  .template-description {
+    color: var(--woe-text);
+  }
+  .template-description[hidden] {
+    display: none;
+  }
   .error {
     min-height: 15px;
     color: var(--woe-danger);
@@ -549,6 +617,13 @@ body.wynntils-overlay-editor-standalone > #wynntils-overlay-editor {
   .validation-message ul {
     margin: 7px 0 0;
     padding-left: 18px;
+    color: var(--woe-danger);
+  }
+  .validation-message.valid {
+    color: var(--woe-accent);
+  }
+  .validation-message.error {
+    color: var(--woe-danger);
   }
   .lint-issue-button {
     width: 100%;
@@ -1241,6 +1316,13 @@ body.wynntils-overlay-editor-standalone > #wynntils-overlay-editor {
     .field-grid.two {
       grid-template-columns: 1fr;
       gap: 0;
+    }
+    .content-meta {
+      flex-direction: column;
+      gap: 2px;
+    }
+    .page-title {
+      font-size: 21px;
     }
     .ai-dialog {
       width: 100vw;
