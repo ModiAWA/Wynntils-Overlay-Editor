@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "assets": {
     "styles.css": {
-      "hash": "75f946c7f9519af503d1fd11d38846b0b9d5ed87af28ba358fbe93f0e0384b84",
-      "version": "22"
+      "hash": "47751811b13f86345a8436340e5df4c64a09696e1815ce3bebeedb6dc4d28862",
+      "version": "23"
     },
     "js/functions.generated.js": {
       "hash": "346d6ed522a2aa61b2c472a46fd3886962ca74361762482661a0143cc7fbde58",
@@ -58,8 +58,8 @@
       "version": "3"
     },
     "js/editor-core.js": {
-      "hash": "116c75c6174f1a2d4db6678a6beed7bddbd0272d7d70bec13ba33164b41db094",
-      "version": "25"
+      "hash": "850f4c3ecc243f74309448dfc0351c6f2b87804e659ee66311107431cb1b0ee9",
+      "version": "26"
     },
     "js/preview-controller.js": {
       "hash": "2efc7a11dca55106587eec585be762133df3edffb9442e69f6b3fa0cefaead8e",
@@ -74,8 +74,8 @@
       "version": "1"
     },
     "js/app.js": {
-      "hash": "9fe7c6df9169fac3935cf10b964f6c0ce7f8b33741f725abd21bcb183020fb08",
-      "version": "25"
+      "hash": "f6e78360b9e7aadb41b206c4d318cc7fa23013986f8cdcd2c7d9c3583a1f1f26",
+      "version": "27"
     }
   }
 }

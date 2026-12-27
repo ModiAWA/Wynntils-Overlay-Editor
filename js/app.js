@@ -177,6 +177,7 @@
       select.append(option);
     });
     if (Core.TEMPLATES.some((template) => template.id === current)) select.value = current;
+    updateTemplateDescription();
   }
 
   function configFromForm() {
@@ -509,12 +510,14 @@
 
   function openAiAssistant() {
     const dialog = $('#aiAssistantDialog');
-    if (!dialog.open) dialog.showModal();
-    renderAiMessages();
-    updateAiProposalBar();
     const endpoint = $('#aiEndpointInput');
     const model = $('#aiModelInput');
     const prompt = $('#aiPromptInput');
+    const settings = $('#aiSettings');
+    if (settings) settings.open = !(endpoint.value.trim() && model.value.trim());
+    if (!dialog.open) dialog.showModal();
+    renderAiMessages();
+    updateAiProposalBar();
     window.setTimeout(() => {
       if (!endpoint.value) endpoint.focus();
       else if (!model.value) model.focus();
@@ -712,9 +715,36 @@
     if (state.validation.errors.some((item) => ADVANCED_FIELDS.includes(item.field))) {
       $('#advancedSettings').open = true;
     }
-    $('#validationMessage').textContent = state.validation.valid
-      ? t('validationReady')
-      : t('validationIssues', { count: state.validation.errors.length });
+    const validationMessage = $('#validationMessage');
+    const issueItems = state.validation.valid
+      ? []
+      : state.validation.errors
+          .map((item) => {
+            const field = fields[item.field];
+            if (!field || !item.message) return null;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'lint-issue-button';
+            button.textContent = item.message;
+            button.addEventListener('click', () => focusValidationField(item.field));
+            return button;
+          })
+          .filter(Boolean);
+    if (issueItems.length) {
+      const summary = document.createElement('div');
+      summary.textContent = t('validationIssues', { count: state.validation.errors.length });
+      const list = document.createElement('ul');
+      issueItems.forEach((button) => {
+        const li = document.createElement('li');
+        li.append(button);
+        list.append(li);
+      });
+      validationMessage.replaceChildren(summary, list);
+    } else {
+      validationMessage.textContent = state.validation.valid
+        ? t('validationReady')
+        : t('validationIssues', { count: state.validation.errors.length });
+    }
     Object.keys(fields).forEach((name) => {
       const field = fields[name];
       const error = $(`#${name}Error`);
@@ -724,6 +754,33 @@
       else field.removeAttribute('aria-errormessage');
       if (error) error.textContent = issue ? issue.message : '';
     });
+    renderContentCount();
+  }
+
+  function focusValidationField(name) {
+    const field = fields[name];
+    if (!field) return;
+    const advancedDetails = field.closest('details');
+    if (advancedDetails) advancedDetails.open = true;
+    field.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    field.focus({ preventScroll: true });
+  }
+
+  function renderContentCount() {
+    const count = $('#contentCount');
+    if (!count) return;
+    const length = String(fields.content.value || '').length;
+    const limit = Canvas.MAX_RENDER_INPUT_LENGTH || 4096;
+    count.textContent = t('contentCount', { count: length.toLocaleString(), limit });
+    count.classList.toggle('is-over-limit', length > limit);
+  }
+
+  function updateTemplateDescription() {
+    const hint = $('#templateDescription');
+    if (!hint) return;
+    const template = Core.TEMPLATES.find((item) => item.id === $('#templateSelect').value);
+    hint.textContent = template ? t(template.descKey) : '';
+    hint.hidden = !template;
   }
 
   function renderPreview(parsedTemplate) {
@@ -990,7 +1047,9 @@
         });
         container.append(details);
       });
-      $('#functionResultsStatus').textContent = t('functionResultsLabel');
+      $('#functionResultsStatus').textContent = t('functionBrowseStatus', {
+        count: Core.functions.length,
+      });
       return;
     }
     container.setAttribute('role', 'listbox');
@@ -1005,7 +1064,7 @@
       return;
     }
     results.forEach((entry) => makeFunctionButton(entry, container));
-    $('#functionResultsStatus').textContent = `${results.length} ${t('functionResultsLabel')}`;
+    $('#functionResultsStatus').textContent = t('functionSearchCount', { count: results.length });
   }
 
   function closeFunctionResults() {
@@ -1036,8 +1095,12 @@
     const input = fields.content;
     const start = input.selectionStart;
     const end = input.selectionEnd;
+    const selection = Core.functionInsertionSelection(insertion, start);
     input.setRangeText(insertion, start, end, 'end');
-    rememberContentSelection();
+    if (selection) {
+      input.setSelectionRange(selection.start, selection.end);
+      rememberContentSelection();
+    }
     scheduleRender();
     input.focus();
     showToast(t('inserted', { name: entry.n }));
@@ -1066,6 +1129,7 @@
       const draft = draftSession.load();
       if (draft.ok && draft.config) {
         loadConfig(draft.config);
+        updateTemplateDescription();
         window.setTimeout(() => showToast(t('draftRestored')), 0);
       } else if (draft.reason === 'unsupported-schema') {
         setDraftNotice('draftIncompatible', {
@@ -1084,12 +1148,14 @@
     $('#templateSelect').addEventListener('change', (event) => {
       const template = Core.TEMPLATES.find((item) => item.id === event.target.value);
       if (!template) return;
+      updateTemplateDescription();
       loadConfig(template.config, t(template.nameKey));
       scheduleDraftSave();
     });
     $('#configForm').addEventListener('input', (event) => {
       if (event.target === fields.content) {
         rememberContentSelection();
+        renderContentCount();
       }
       scheduleRender();
     });

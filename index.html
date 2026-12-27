@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>Wynntils Overlay Editor</title>
-    <link rel="stylesheet" href="styles.css?v=22" />
+    <link rel="stylesheet" href="styles.css?v=23" />
   </head>
   <body class="wynntils-overlay-editor-standalone">
     <div id="wynntils-overlay-editor">
@@ -27,7 +27,27 @@
       <div id="startupError" class="startup-error" role="alert" hidden></div>
 
       <main id="workspace" class="workspace">
-        <h1 id="pageTitle" class="sr-only" data-i18n="pageTitle">Wynntils Overlay Editor</h1>
+        <header class="page-header">
+          <p class="page-eyebrow" data-i18n="pageEyebrow">Wynntils Info Box 编辑器</p>
+          <h1 id="pageTitle" class="page-title" data-i18n="pageTitle">Wynntils Overlay Editor</h1>
+          <p class="page-lead" data-i18n="pageLead">
+            在浏览器里编写、预览并复制 Wynntils Info Box 的 Content；不需要安装游戏内依赖。
+          </p>
+          <details class="quick-steps" id="quickSteps">
+            <summary data-i18n="quickStepsLabel">快速上手</summary>
+            <ol>
+              <li data-i18n="quickStepSample">
+                先从“选择示例”载入一个接近需求的模板，也可以直接编辑内容。
+              </li>
+              <li data-i18n="quickStepFunctions">
+                在函数目录中搜索或浏览分类，点击结果插入表达式；插入后会选中示例参数，直接输入即可替换。
+              </li>
+              <li data-i18n="quickStepCopy">
+                调整颜色、字体和背景后，点击“复制内容”，再粘贴到游戏内的 Info Box。
+              </li>
+            </ol>
+          </details>
+        </header>
         <div class="editor-grid">
           <section class="panel preview-panel" aria-labelledby="previewTitle">
             <div class="section-heading">
@@ -109,7 +129,12 @@
             <form id="configForm" aria-labelledby="formTitle" novalidate>
               <label class="field">
                 <span class="field-label"><span data-i18n="templateLabel">选择示例</span></span>
-                <select id="templateSelect" name="template"></select>
+                <select
+                  id="templateSelect"
+                  name="template"
+                  aria-describedby="templateDescription templateHelp"
+                ></select>
+                <small id="templateDescription" class="help template-description"></small>
                 <small class="help" data-i18n="templateHelp"
                   >先载入一个接近需求的示例，再按自己的想法修改。</small
                 >
@@ -135,9 +160,12 @@
                     aria-describedby="contentHelp contentError"
                   ></textarea>
                 </div>
-                <small id="contentHelp" class="help" data-i18n="contentHelp"
-                  >普通文字和 {fps} 这类函数可以混合使用；换行请直接回车。</small
-                >
+                <div class="content-meta">
+                  <small id="contentHelp" class="help" data-i18n="contentHelp"
+                    >普通文字和 {fps} 这类函数可以混合使用；换行请直接回车。</small
+                  >
+                  <small id="contentCount" class="content-count" aria-live="polite"></small>
+                </div>
                 <div class="toolbar">
                   <span class="content-color-tool">
                     <label for="contentColorPicker" data-i18n="contentColorLabel">文字颜色</label>
@@ -457,7 +485,7 @@
             </button>
           </header>
 
-          <details class="ai-settings" id="aiSettings" open>
+          <details class="ai-settings" id="aiSettings">
             <summary data-i18n="aiSettings">连接设置</summary>
             <div class="ai-settings-body">
               <div class="ai-settings-grid">
@@ -602,10 +630,10 @@
     <script src="js/ai-assistant.js?v=11"></script>
     <script src="js/function-catalog.js?v=2"></script>
     <script src="js/editor-formatting.js?v=3"></script>
-    <script src="js/editor-core.js?v=25"></script>
+    <script src="js/editor-core.js?v=26"></script>
     <script src="js/preview-controller.js?v=3"></script>
     <script src="js/function-browser.js?v=1"></script>
     <script src="js/ai-controller.js?v=1"></script>
-    <script src="js/app.js?v=25"></script>
+    <script src="js/app.js?v=27"></script>
   </body>
 </html>

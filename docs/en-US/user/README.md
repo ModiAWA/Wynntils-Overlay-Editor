@@ -6,10 +6,10 @@ This guide is for people using a hosted Wynntils Overlay Editor page. The editor
 
 ## Basic workflow
 
-1. Open the hosted page provided for the project.
-2. Load the FPS, coordinates, or General Information example, or start with empty Content.
-3. Edit the template in the Content field. Use the function catalog on the right to search and insert expressions.
-4. Follow the preview and status messages to address syntax, type, or unsupported-simulation warnings.
+1. Open the hosted page provided for the project; the Quick start panel at the top gives a three-step overview.
+2. Load the FPS, coordinates, or General Information example, or start with empty Content; the hint under the selector describes the chosen example.
+3. Edit the template in the Content field and use the function catalog on the right to search and insert expressions; after insertion the first example argument is selected so you can type over it. A live character count with the simulation limit is shown below the editor.
+4. Follow the preview and status messages to address syntax, type, or unsupported-simulation warnings; select a validation issue to focus its field directly.
 5. Adjust Color Template, shadow, font size, Fit Text, background, border, and other Info Box options.
 6. Select Copy Content, then create or edit an Info Box in Wynntils → Overlay Management.
 

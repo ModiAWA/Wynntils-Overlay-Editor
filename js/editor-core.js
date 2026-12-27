@@ -21,13 +21,22 @@
       zh: {
         languageLabel: '切换为英文',
         pageTitle: 'Wynntils Overlay Editor',
+        pageEyebrow: 'Wynntils Info Box 编辑器',
+        pageLead: '在浏览器里编写、预览并复制 Wynntils Info Box 的 Content；不需要安装游戏内依赖。',
+        quickStepsLabel: '快速上手',
+        quickStepSample: '先从“选择示例”载入一个接近需求的模板，也可以直接编辑内容。',
+        quickStepFunctions:
+          '在函数目录中搜索或浏览分类，点击结果插入表达式；插入后会选中示例参数，直接输入即可替换。',
+        quickStepCopy: '调整颜色、字体和背景后，点击“复制内容”，再粘贴到游戏内的 Info Box。',
         advancedSettings: '高级设置',
         formTitle: '编辑信息框（Info Box）',
         templateLabel: '选择示例',
-        templateHelp: '先载入一个接近需求的示例，再按自己的想法修改。',
+        templateHelp: '先载入一个接近需求的示例，再按自己的想法修改；也可以直接编辑下方内容。',
         contentLabel: '信息框内容',
         requiredMark: '必填',
-        contentHelp: '普通文字和 {fps} 这类函数可以混合使用；换行请直接回车。',
+        contentHelp:
+          '普通文字和 {fps} 这类函数可以混合使用；换行请直接回车。需要函数时可在下方函数目录搜索。',
+        contentCount: '{count} 个字符（模拟上限 {limit}）',
         contentPlaceholder: '例如：&a{fps} FPS',
         contentColorLabel: '文字颜色',
         applyContentColorLabel: '应用颜色',
@@ -119,8 +128,11 @@
         enabledTemplatePlaceholder: '例如：{greater_than(health;0)}',
         searchTitle: '查找函数',
         searchFunctions: '用中文描述或函数名搜索',
-        searchHelp: '试试“帧率”“当前世界”“生命值”或 fps；点击结果即可插入内容。',
+        searchHelp:
+          '试试“帧率”“当前世界”“生命值”或 fps；点击结果会插入到光标处，并选中示例参数，直接输入即可替换。',
         functionResultsLabel: '函数结果',
+        functionBrowseStatus: '共 {count} 个函数，按返回类型与用途分类；展开分类或输入关键词搜索。',
+        functionSearchCount: '找到 {count} 个匹配函数。',
         showMore: '显示更多（还有 {count} 个）',
         resultType: '返回',
         noResults: '没有找到相近函数，换个更短的说法试试。',
@@ -138,7 +150,7 @@
         previewColorFallback:
           '动态 Color Template 无法在游戏外求值，预览暂用白色；静态十六进制、from_hex 和 from_rgb 可直接模拟。',
         validationReady: '内容格式有效，可以复制。',
-        validationIssues: '还有 {count} 处需要调整。',
+        validationIssues: '还有 {count} 处需要调整，点击问题可定位到对应字段。',
         templateLoaded: '已载入“{name}”示例',
         inserted: '已插入 {name}',
         required: '请填写信息框内容。',
@@ -210,13 +222,25 @@
       en: {
         languageLabel: 'Switch to Chinese',
         pageTitle: 'Wynntils Overlay Editor',
+        pageEyebrow: 'Wynntils Info Box editor',
+        pageLead:
+          'Write, preview, and copy Wynntils Info Box Content in your browser—no in-game tooling required.',
+        quickStepsLabel: 'Quick start',
+        quickStepSample: 'Load a close example first, or edit the content directly.',
+        quickStepFunctions:
+          'Search or browse the function catalog and click a result to insert it; the example argument is selected so you can type over it.',
+        quickStepCopy:
+          'Adjust colors, fonts, and background, then select Copy Content and paste it into the in-game Info Box.',
         advancedSettings: 'Advanced settings',
         formTitle: 'Edit the Info Box',
         templateLabel: 'Choose an example',
-        templateHelp: 'Load a close example first, then make it yours.',
+        templateHelp:
+          'Load a close example first, then make it yours; you can also edit the content directly.',
         contentLabel: 'Overlay content',
         requiredMark: 'Required',
-        contentHelp: 'Mix plain text with functions such as {fps}; press Enter for a new line.',
+        contentHelp:
+          'Mix plain text with functions such as {fps}; press Enter for a new line. Search the function catalog below when you need a function.',
+        contentCount: '{count} characters (simulation limit {limit})',
         contentPlaceholder: 'Example: &a{fps} FPS',
         contentColorLabel: 'Text color',
         applyContentColorLabel: 'Apply color',
@@ -320,8 +344,12 @@
         enabledTemplatePlaceholder: 'Example: {greater_than(health;0)}',
         searchTitle: 'Find a function',
         searchFunctions: 'Search by description or function name',
-        searchHelp: 'Try “frame rate”, “world”, “health”, or fps; click a result to insert it.',
+        searchHelp:
+          'Try “frame rate”, “world”, “health”, or fps; clicking a result inserts it at the caret and selects the example argument so you can type over it.',
         functionResultsLabel: 'Function results',
+        functionBrowseStatus:
+          '{count} functions grouped by return type and purpose; expand a category or type a keyword.',
+        functionSearchCount: '{count} matching functions.',
         showMore: 'Show more ({count} remaining)',
         resultType: 'Returns',
         noResults: 'No close functions found. Try a shorter phrase.',
@@ -340,7 +368,8 @@
         previewColorFallback:
           'Dynamic Color Templates cannot be evaluated outside the game, so the preview uses white. Static hex, from_hex, and from_rgb colors are simulated.',
         validationReady: 'Content is valid and ready to copy.',
-        validationIssues: '{count} item(s) still need attention.',
+        validationIssues:
+          '{count} item(s) still need attention; select an item to focus its field.',
         templateLoaded: 'Loaded the “{name}” example',
         inserted: 'Inserted {name}',
         required: 'Enter overlay content.',
@@ -1172,6 +1201,27 @@
       };
     }
 
+    function functionInsertionSelection(insertion, baseOffset) {
+      const text = String(insertion == null ? '' : insertion);
+      const parsed = parseTemplateSyntax(text);
+      if (parsed.expressions.length !== 1) return null;
+      const expression = parsed.expressions[0];
+      const call = expression.expression;
+      if (!call || call.type !== 'Call' || !call.args?.length) return null;
+      const argument = call.args[0];
+      const start = Number.isFinite(Number(argument.start)) ? argument.start : null;
+      const end = Number.isFinite(Number(argument.end)) ? argument.end : null;
+      if (start == null || end == null) return null;
+      const literalString = argument.type === 'Literal' && argument.kind === 'String';
+      const relativeStart = expression.start + start + (literalString ? 1 : 0);
+      const relativeEnd = expression.start + end - (literalString ? 1 : 0);
+      if (relativeEnd < relativeStart) return null;
+      const base = Number.isFinite(Number(baseOffset))
+        ? Math.max(0, Math.trunc(Number(baseOffset)))
+        : 0;
+      return Object.freeze({ start: base + relativeStart, end: base + relativeEnd });
+    }
+
     function insertContent(content, selectionStart, selectionEnd, insertion) {
       if (Formatting)
         return Formatting.insertContent(content, selectionStart, selectionEnd, insertion);
@@ -1215,6 +1265,7 @@
       formatContent,
       formatContentDetailed,
       applyContentColor,
+      functionInsertionSelection,
       insertContent,
       lintContent,
       analyzeExpressionDetailed,
