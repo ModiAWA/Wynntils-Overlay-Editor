@@ -59,6 +59,82 @@ test('function catalog stays lazy and supports its complete keyboard flow', asyn
   ).toBe('none');
 });
 
+test('page header introduces the workflow and template hints follow the selection', async ({
+  page,
+}) => {
+  const header = page.locator('.page-header');
+  await expect(header).toBeVisible();
+  await expect(page.locator('#pageTitle')).toHaveText('Wynntils Overlay Editor');
+  await expect(page.locator('.page-eyebrow')).toHaveText('Wynntils Info Box 编辑器');
+  await expect(page.locator('#quickSteps summary')).toHaveText('快速上手');
+  await page.locator('#quickSteps summary').click();
+  await expect(header).toContainText('选择示例');
+  await expect(page.locator('#templateDescription')).toContainText('帧率');
+  await expect(page.locator('#templateSelect')).toHaveAccessibleDescription(
+    /帧率.*先载入一个接近需求的示例/,
+  );
+  await page.locator('#templateSelect').selectOption('general-info');
+  await expect(page.locator('#templateDescription')).toContainText('Lootrun');
+
+  await page.locator('#languageButton').click();
+  await expect(page.locator('#wynntils-overlay-editor')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('#quickSteps summary')).toHaveText('Quick start');
+  await expect(page.locator('.page-eyebrow')).toHaveText('Wynntils Info Box editor');
+  await expect(page.locator('#templateDescription')).toContainText('World, money');
+});
+
+test('content counter tracks length and validation issues focus their fields', async ({ page }) => {
+  const content = page.locator('#contentInput');
+  const count = page.locator('#contentCount');
+  await content.fill('&a{fps} FPS');
+  await expect(count).toContainText('11');
+  await expect(count).toContainText('4096');
+  await content.fill('x'.repeat(4100));
+  await expect(count).toHaveClass(/is-over-limit/);
+
+  await content.fill('{not_a_function}');
+  const validation = page.locator('#validationMessage');
+  await expect(validation).toContainText('1');
+  const issue = validation.locator('.lint-issue-button').first();
+  await expect(issue).toContainText('not_a_function');
+  await page.locator('#enabledTemplateInput').focus();
+  await issue.click();
+  await expect(content).toBeFocused();
+
+  await page.locator('#enabledTemplateInput').fill('fps');
+  await expect(validation).toContainText('2');
+  await validation.locator('.lint-issue-button', { hasText: 'Boolean' }).click();
+  await expect(page.locator('#enabledTemplateInput')).toBeFocused();
+});
+
+test('inserted function examples select their first argument for quick replacement', async ({
+  page,
+}) => {
+  const content = page.locator('#contentInput');
+  await content.fill('prefix ');
+  await page.locator('#functionSearch').fill('gt');
+  await page.locator('#functionSearch').press('ArrowDown');
+  await page.locator('#functionSearch').press('Enter');
+  await expect(content).toHaveValue('prefix {greater_than(1.5;1.5)}');
+  expect(
+    await content.evaluate((node) => node.value.slice(node.selectionStart, node.selectionEnd)),
+  ).toBe('1.5');
+});
+
+test('AI dialog keeps connection settings collapsed once credentials are entered', async ({
+  page,
+}) => {
+  await expect(page.locator('#aiSettings')).not.toHaveAttribute('open', '');
+  await page.locator('#openAiAssistantButton').click();
+  await expect(page.locator('#aiSettings')).toHaveAttribute('open', '');
+  await page.locator('#aiEndpointInput').fill('https://example.com/v1');
+  await page.locator('#aiModelInput').fill('example-model');
+  await page.locator('#closeAiAssistantButton').click();
+  await page.locator('#openAiAssistantButton').click();
+  await expect(page.locator('#aiSettings')).not.toHaveAttribute('open', '');
+  await expect(page.locator('#aiPromptInput')).toBeFocused();
+});
+
 test('editor exposes a coherent heading and form description tree', async ({ page }) => {
   await expect(page.locator('h1#pageTitle')).toHaveText('Wynntils Overlay Editor');
   await expect(page.locator('#previewTitle, #formTitle, #searchTitle')).toHaveCount(3);
@@ -353,22 +429,24 @@ for (const width of [1440, 768, 700]) {
 test('bar builder previews and inserts dynamic bar Content', async ({ page }) => {
   const builder = page.locator('#barBuilder');
   expect(await builder.evaluate((node) => node.open)).toBe(false);
-  await builder.locator('summary').click();
+  await builder.locator(':scope > summary').click();
   expect(await builder.evaluate((node) => node.open)).toBe(true);
 
   const output = page.locator('#barOutput');
   await expect(output).toContainText('with_color(styled_text(repeat("█"');
-  await expect(output).toContainText('percentage(capped_health);0;100');
+  await expect(output).toContainText(
+    'safe_divide(multiply(current(capped_health);10);cap(capped_health);0)',
+  );
 
   await page.locator('#barWidthInput').fill('6');
-  await expect(output).toContainText(';6);100');
+  await expect(output).toContainText(';6);cap(capped_health)');
 
   const customField = page.locator('#barCustomSourceField');
   await expect(customField).toBeHidden();
   await page.locator('#barSourceInput').selectOption('custom');
   await expect(customField).toBeVisible();
   await page.locator('#barCustomSourceInput').fill('capped(30;120)');
-  await expect(output).toContainText('percentage(capped(30;120))');
+  await expect(output).toContainText('current(capped(30;120))');
 
   await page.locator('#barCustomSourceInput').fill('  ');
   await expect(page.locator('#barInsertButton')).toBeDisabled();
@@ -384,44 +462,119 @@ test('bar builder previews and inserts dynamic bar Content', async ({ page }) =>
   expect(after).not.toBe(before);
   expect(after).toContain('with_color(styled_text(repeat("█"');
   expect(after).toContain('{current(capped_health)}/{cap(capped_health)}');
-
-  // The generated insertion participates in the existing undo flow.
-  await page.locator('#undoConfigButton').click();
-  await expect(page.locator('#contentInput')).toHaveValue(before);
 });
 
-test('bar builder previews colored cells and explains invalid custom sources', async ({ page }) => {
-  await page.locator('#barBuilder summary').click();
+test('bar builder validates before copying or inserting and previews the selected style', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.click('#barBuilder > summary');
   const preview = page.locator('#barPreview');
-  await expect(preview.locator('span')).toHaveCount(20);
-  expect(
-    await preview
-      .locator('span')
-      .evaluateAll((nodes) => nodes.map((node) => node.textContent).join('')),
-  ).toBe('██████████ 1000/1280');
-  const previewColors = await preview
-    .locator('span')
-    .evaluateAll((nodes) => nodes.slice(0, 12).map((node) => node.style.color));
-  expect(previewColors.filter((color) => color === 'rgb(85, 255, 85)')).toHaveLength(7);
-  expect(previewColors.filter((color) => color === 'rgb(58, 58, 58)')).toHaveLength(3);
-
-  await page.locator('#barSourceInput').selectOption('custom');
-  await page.locator('#barCustomSourceInput').fill('fps');
+  const content = page.locator('#contentInput');
+  const before = await content.inputValue();
+  await expect(preview).toHaveText('██████████ 1000/1280');
+  const runs = preview.locator('bdi span');
+  await expect(runs).toHaveText(['███████', '███']);
+  await expect(runs.last()).toHaveCSS('color', 'rgb(58, 58, 58)');
+  await expect(page.locator('#barOutput')).toBeHidden();
+  await page.selectOption('#barSourceInput', 'custom');
+  await page.fill('#barCustomSourceInput', 'fps');
   await expect(page.locator('#barError')).toContainText('CappedValue');
-  await expect(page.locator('#barInsertButton')).toBeDisabled();
-  await expect(preview.locator('span')).toHaveCount(0);
+  for (const source of ['health', '{capped_health}', 'capped(', 'capped(1)']) {
+    await page.fill('#barCustomSourceInput', source);
+    await expect(page.locator('#barError')).not.toHaveText('');
+    await expect(page.locator('#barCopyButton')).toBeDisabled();
+    await expect(page.locator('#barInsertButton')).toBeDisabled();
+    await expect(preview).toBeEmpty();
+  }
+  await page.fill('#barCustomSourceInput', 'capped(1;3)');
+  for (const width of ['', '0', '41', '3.8']) {
+    await page.fill('#barWidthInput', width);
+    await expect(page.locator('#barWidthInput')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#barCopyButton')).toBeDisabled();
+    await expect(page.locator('#barInsertButton')).toBeDisabled();
+    await expect(page.locator('#barError')).toContainText('整数');
+  }
+  await page.fill('#barWidthInput', '3');
+  await page.selectOption('#barGlyphInput', '■');
+  await page.click('#barBuilder .toggle-value');
+  await expect(preview).toHaveText('■■■');
+  await expect(preview.locator('span').first()).toHaveText('■');
+  await expect(preview.locator('span').first()).toHaveCSS('color', 'rgb(85, 255, 85)');
+  await expect(page.locator('#barError')).toBeEmpty();
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.click('#barCopyButton');
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe(await page.textContent('#barOutput'));
+  await expect(content).toHaveValue(before);
+  await page.fill('#barWidthInput', '40');
+  const track = preview.locator('bdi');
+  expect(await track.evaluate((node) => node.scrollWidth <= node.parentElement.clientWidth)).toBe(
+    true,
+  );
+  await page.click('#barCode summary');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
 
-  await page.locator('#barCustomSourceInput').fill('capped(50;200)');
-  await expect(page.locator('#barError')).toHaveText('');
-  await expect(page.locator('#barInsertButton')).toBeEnabled();
-  await expect(preview).toContainText('50/200');
+test('bar replacement restores selection and saved content with keyboard or undo button', async ({
+  page,
+}) => {
+  const field = page.locator('#contentInput');
+  await field.fill('A123B');
+  await field.evaluate((node) => node.setSelectionRange(1, 4));
+  await page.click('#barBuilder > summary');
+  for (const method of ['keyboard', 'button']) {
+    await page.click('#barInsertButton');
+    await expect(field).toHaveValue('A' + (await page.textContent('#barOutput')) + 'B');
+    await expect(page.locator('#undoConfigButton')).toBeEnabled();
+    if (method === 'keyboard') await field.press('Control+z');
+    else await page.click('#undoConfigButton');
+    await expect(field).toHaveValue('A123B');
+    expect(await field.evaluate((node) => [node.selectionStart, node.selectionEnd])).toEqual([
+      1, 4,
+    ]);
+    await expect(page.locator('#undoConfigButton')).toBeDisabled();
+  }
+  await page.reload();
+  await expect(field).toHaveValue('A123B');
+});
 
-  await page.locator('#barWidthInput').fill('999');
-  await page.locator('#barWidthInput').dispatchEvent('change');
-  await expect(page.locator('#barOutput')).toContainText(';40);100');
-  await expect(preview.locator('span')).toHaveCount(47);
+test('bar copy selects the generated expression when clipboard access fails', async ({ page }) => {
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+  await page.click('#barBuilder > summary');
+  await page.click('#barCopyButton');
+  await expect(page.locator('#barOutput')).toBeVisible();
+  expect(await page.evaluate(() => window.getSelection().toString())).toBe(
+    await page.textContent('#barOutput'),
+  );
+});
 
-  await page.locator('.bar-builder-row .toggle').click();
-  await expect(page.locator('#barShowValueInput')).not.toBeChecked();
-  await expect(preview.locator('span')).toHaveCount(40);
+test('function search counts all matches while rendering only the first page', async ({ page }) => {
+  const search = page.locator('#functionSearch');
+  const status = page.locator('#functionResultsStatus');
+  const options = page.locator('#functionResults .function-result');
+  const countMatches = (query) =>
+    page.evaluate((word) => {
+      const core = window.WynntilsEditorCore;
+      return core.semanticSearch(word, core.functions.length).length;
+    }, query);
+  const total = await countMatches('health');
+  expect(total).toBeGreaterThan(24);
+  await search.fill('health');
+  await expect(status).toHaveText(`找到 ${total} 个匹配函数，显示前 24 个。`);
+  await expect(options).toHaveCount(24);
+  await page.evaluate(() => window.WynntilsOverlayEditor.setLanguage('en'));
+  await expect(status).toHaveText(`Showing the first 24 of ${total} matching functions.`);
+  await search.fill('fps');
+  const shortCount = await countMatches('fps');
+  expect(shortCount).toBeLessThan(24);
+  await expect(options).toHaveCount(shortCount);
+  await expect(status).toHaveText(`${shortCount} matching functions.`);
+  await search.fill('☃☃☃');
+  await expect(options).toHaveCount(0);
+  await expect(status).toHaveText(await page.locator('.empty-results').innerText());
+  await search.fill('');
+  await expect(page.locator('.function-category').first()).toBeVisible();
 });

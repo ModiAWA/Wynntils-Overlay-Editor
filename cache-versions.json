@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "assets": {
     "styles.css": {
-      "hash": "2f8e9eb5e43a433d281e8d5195efe02dfcf9a45901d43dd25a6eed9e117c0a3d",
-      "version": "26"
+      "hash": "4ee38f1a76a889f76c5b71c1c105a610110a9417430965cf0c034963d9384e83",
+      "version": "27"
     },
     "js/functions.generated.js": {
-      "hash": "346d6ed522a2aa61b2c472a46fd3886962ca74361762482661a0143cc7fbde58",
-      "version": "4.2.8"
+      "hash": "88855f3314cbef18b18dbb97a68eeff71764dba12b072f4e6ebceb31115a69d2",
+      "version": "4.2.22"
     },
     "js/functions.zh.js": {
       "hash": "7ce6145c898c8c91d31238a80b8e44c4a383753b2ac3934bdf7dbb4de4538641",
@@ -22,8 +22,8 @@
       "version": "3"
     },
     "js/simulation-profile.js": {
-      "hash": "5c4e797d0f05ebb10ad7bdab5d637b860bacf4da717c8fc5a17dc4cb1a825758",
-      "version": "5"
+      "hash": "e0014ff718af8dada6b5f14e2e4cf45acea512a6f10313b5e3fedb8ddd00fd2a",
+      "version": "6"
     },
     "js/template-simulator.js": {
       "hash": "e947e23caa8e9c9c9c0fa6c6ac0deca54aa4691425448df804a4b81707b5be53",
@@ -58,12 +58,12 @@
       "version": "3"
     },
     "js/editor-core.js": {
-      "hash": "75b2e9a7839619b7d947c679e035b3b72dcead7bef263e95f384402b20081dd3",
-      "version": "29"
+      "hash": "8300da17a728d4b0ea8d22fcc601662fbafb498e6d901c7b52374b87e8467299",
+      "version": "30"
     },
     "js/bar-overlay.js": {
-      "hash": "0acbc21fcfaf0f8eea8bf0d904c045ad58ac497eaf6789cb97b5730856a5f108",
-      "version": "2"
+      "hash": "9b84825c2ae14a88c8806e5e57b8b4512a24f53f05bfec15a82704674af5cbfd",
+      "version": "3"
     },
     "js/preview-controller.js": {
       "hash": "2efc7a11dca55106587eec585be762133df3edffb9442e69f6b3fa0cefaead8e",
@@ -78,8 +78,8 @@
       "version": "1"
     },
     "js/app.js": {
-      "hash": "e789d7ee0e66c94801898fc18e1539d6e6cd1f517ea90e3fea0b7d5e4e09f1dc",
-      "version": "28"
+      "hash": "171801b76ac02ee2e71848333908c5abb620f22965119b9de204128930ce5ce4",
+      "version": "29"
     }
   }
 }

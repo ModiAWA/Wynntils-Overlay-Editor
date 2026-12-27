@@ -1,8 +1,8 @@
 (function (root, factory) {
-  const api = factory();
+  const api = factory(root.WynntilsEditorCore);
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.WynntilsBarOverlay = api;
-})(typeof globalThis !== 'undefined' ? globalThis : window, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : window, function (Core) {
   'use strict';
 
   // Every source must return a CappedValue in the official function snapshot and must also be
@@ -20,9 +20,6 @@
   const HEX_COLOR = /^#[0-9a-f]{6}$/i;
   // A glyph is interpolated into a quoted string literal, so quoting characters are refused.
   const UNSAFE_GLYPH = /["'\\{};]/;
-  // A source expression is embedded inside other function calls, so it cannot break out of the
-  // enclosing template braces or add expression lines of its own.
-  const UNSAFE_SOURCE = /[{}]/;
   const DEFAULT_OPTIONS = Object.freeze({
     sourceId: 'capped_health',
     customSource: 'capped_health',
@@ -33,12 +30,16 @@
     showValue: true,
   });
 
-  function sourceExpression(options) {
+  function sourceExpression(options, lang) {
     if (options.sourceId === 'custom') {
       const expression = String(options.customSource == null ? '' : options.customSource).trim();
-      if (!expression) throw new TypeError('A custom bar source requires an expression.');
-      if (UNSAFE_SOURCE.test(expression) || /[\r\n]/.test(expression)) {
-        throw new TypeError('Invalid custom bar source expression.');
+      if (/[{}\r\n]/.test(expression)) throw new TypeError(Core.tr(lang, 'barSourceInvalid'));
+      const analysis = Core.analyzeExpression(expression, lang);
+      if (!analysis.valid || analysis.returnType !== 'CappedValue') {
+        const message = !expression
+          ? Core.tr(lang, 'barSourceHint')
+          : analysis.message || Core.tr(lang, 'barSourceType', { type: analysis.returnType });
+        throw new TypeError(message);
       }
       return expression;
     }
@@ -69,7 +70,7 @@
     return glyph;
   }
 
-  function normalize(options) {
+  function normalize(options, lang = 'en') {
     const input = options && typeof options === 'object' ? options : {};
     const requested = input.sourceId == null ? DEFAULT_OPTIONS.sourceId : input.sourceId;
     if (!SOURCE_IDS.has(requested)) throw new TypeError(`Unknown bar source: ${requested}`);
@@ -83,8 +84,7 @@
       glyph: normalizeGlyph(input.glyph),
       showValue: input.showValue == null ? DEFAULT_OPTIONS.showValue : Boolean(input.showValue),
     };
-    // Resolve lazily so an empty custom expression fails the same way for every caller.
-    merged.expression = sourceExpression(merged);
+    merged.expression = sourceExpression(merged, lang);
     return Object.freeze(merged);
   }
 
@@ -92,13 +92,13 @@
     return `{with_color(styled_text(repeat("${glyph}";${countExpression}));from_hex("${color}"))}`;
   }
 
-  // The filled length is floored at evaluation time, so the bar stays correct in game instead of
-  // being frozen at the preview sample. clamp() keeps malformed CappedValues inside the track.
-  function buildContent(options) {
-    const settings = normalize(options);
-    const percentage = `clamp(percentage(${settings.expression});0;100)`;
-    const filled = `integer(divide(multiply(${percentage};${settings.width});100))`;
-    const empty = `subtract(${settings.width};${filled})`;
+  function buildContent(options, lang) {
+    const settings = normalize(options, lang);
+    // Multiply before division so exact cell boundaries (e.g. 1/3 over 3 cells) stay exact.
+    const { expression, width } = settings;
+    const ratio = `safe_divide(multiply(current(${expression});${width});cap(${expression});0)`;
+    const filled = `integer(clamp(${ratio};0;${width}))`;
+    const empty = `integer(subtract(${width};${filled}))`;
     const parts = [
       cell(filled, settings.fillColor, settings.glyph),
       cell(empty, settings.emptyColor, settings.glyph),

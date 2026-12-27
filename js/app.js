@@ -50,6 +50,7 @@
     aiBusy: false,
     aiModelsBusy: false,
     undoConfig: null,
+    barUndo: null,
     draftNotice: null,
   };
   let aiRequestController = null;
@@ -189,6 +190,7 @@
       select.append(option);
     });
     if (Core.TEMPLATES.some((template) => template.id === current)) select.value = current;
+    updateTemplateDescription();
   }
 
   function configFromForm() {
@@ -406,80 +408,89 @@
     };
   }
 
-  function barSourceProblem(options) {
-    if (options.sourceId !== 'custom') return '';
-    const expression = String(options.customSource || '').trim();
-    if (!expression) return t('barSourceRequired');
-    if (/[{}]/.test(expression) || /[\r\n]/.test(expression)) return t('barSourceInvalid');
-    const analysis = Core.analyzeExpression(expression, state.lang);
-    if (!analysis.valid) return analysis.message || t('barInvalid');
-    if (analysis.returnType !== 'CappedValue') {
-      return t('barSourceType', { type: analysis.returnType || '—' });
-    }
-    return '';
-  }
-
-  function renderBarPreview(content) {
+  function renderBarSample(content) {
     const preview = $('#barPreview');
-    if (!preview) return;
     preview.replaceChildren();
-    if (!content) {
-      preview.classList.add('is-empty');
+    if (!content) return;
+    const result = Core.evaluateTemplate(content);
+    if (result.warnings.length || result.unsupportedFunctions.length) {
+      preview.textContent = t('barNoSample');
       return;
     }
-    let glyphs = [];
-    try {
-      const evaluation = Core.evaluateTemplate(content);
-      const sample = String(evaluation.text || '');
-      glyphs = Canvas.parseFormattedText(sample).lines[0] || [];
-    } catch (_error) {
-      glyphs = [];
+    // Read the actual simulated glyphs so the preview follows the exported expression.
+    const cells = Canvas.parseFormattedText(result.text).lines[0];
+    const track = document.createElement('bdi');
+    const width = barFields.width.valueAsNumber;
+    track.style.setProperty('--bar-cells', width);
+    preview.append(track);
+    let color;
+    let run;
+    for (const cell of cells.slice(0, width)) {
+      if (!run || color !== cell.style.color) {
+        color = cell.style.color;
+        run = document.createElement('span');
+        run.style.color = color;
+        track.append(run);
+      }
+      run.textContent += cell.char;
     }
-    preview.classList.remove('is-empty');
-    if (!glyphs.length) {
-      preview.classList.add('is-empty');
-      return;
-    }
-    const fragment = document.createDocumentFragment();
-    glyphs.forEach((glyph) => {
-      const span = document.createElement('span');
-      span.textContent = glyph.char;
-      const color = String(glyph.style?.color || '#FFFFFFFF');
-      span.style.color = `${color.slice(0, 7)}${color.length >= 9 ? color.slice(7, 9) : 'FF'}`;
-      fragment.append(span);
-    });
-    preview.append(fragment);
+    preview.append(
+      cells
+        .slice(width)
+        .map((cell) => cell.char)
+        .join(''),
+    );
   }
 
   function updateBarBuilder() {
     if (!barFields.source) return '';
-    const output = $('#barOutput');
-    const error = $('#barError');
-    const insertButton = $('#barInsertButton');
-    const customField = $('#barCustomSourceField');
-    if (customField) customField.hidden = barFields.source.value !== 'custom';
-    const options = barOptionsFromForm();
+    const custom = barFields.source.value === 'custom';
+    $('#barCustomSourceField').hidden = !custom;
+    const invalidWidth = !barFields.width.value || !barFields.width.validity.valid;
     let content = '';
-    let failure = barSourceProblem(options);
-    if (!failure) {
+    let failure = '';
+    if (invalidWidth) {
+      failure = t('barWidthInvalid');
+    } else {
       try {
-        content = BarOverlay.buildContent(options);
-      } catch (_error) {
-        failure = t('barInvalid');
+        content = BarOverlay.buildContent(barOptionsFromForm(), state.lang);
+      } catch (error) {
+        failure = custom && error instanceof TypeError ? error.message : t('barInvalid');
       }
     }
-    if (output) output.textContent = content || '—';
-    if (error) error.textContent = failure;
-    if (insertButton) insertButton.disabled = !content;
-    renderBarPreview(content);
+    barFields.width.setAttribute('aria-invalid', String(invalidWidth));
+    barFields.customSource.setAttribute(
+      'aria-invalid',
+      String(custom && !invalidWidth && !content),
+    );
+    $('#barOutput').textContent = content || '—';
+    $('#barError').textContent = failure;
+    $('#barInsertButton').disabled = !content;
+    $('#barCopyButton').disabled = !content;
+    renderBarSample(content);
     return content;
+  }
+
+  async function copyBarContent() {
+    const content = updateBarBuilder();
+    if (!content) return;
+    try {
+      await navigator.clipboard.writeText(content);
+      showToast(t('barCopied'));
+    } catch {
+      $('#barCode').open = true;
+      const range = document.createRange();
+      range.selectNodeContents($('#barOutput'));
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      showToast(t('contentCopyFailed'));
+    }
   }
 
   function insertBarContent() {
     const content = updateBarBuilder();
     if (!content) return;
-    state.undoConfig = Core.clone(configFromForm());
-    $('#undoConfigButton').disabled = false;
     const input = fields.content;
     const result = Core.insertContent(
       input.value,
@@ -487,6 +498,9 @@
       contentSelection.end,
       content,
     );
+    state.undoConfig = Core.clone(configFromForm());
+    state.barUndo = { before: state.undoConfig, after: result.value, ...contentSelection };
+    $('#undoConfigButton').disabled = false;
     input.value = result.value;
     input.focus({ preventScroll: true });
     input.setSelectionRange(result.caret, result.caret);
@@ -622,12 +636,14 @@
 
   function openAiAssistant() {
     const dialog = $('#aiAssistantDialog');
-    if (!dialog.open) dialog.showModal();
-    renderAiMessages();
-    updateAiProposalBar();
     const endpoint = $('#aiEndpointInput');
     const model = $('#aiModelInput');
     const prompt = $('#aiPromptInput');
+    const settings = $('#aiSettings');
+    if (settings) settings.open = !(endpoint.value.trim() && model.value.trim());
+    if (!dialog.open) dialog.showModal();
+    renderAiMessages();
+    updateAiProposalBar();
     window.setTimeout(() => {
       if (!endpoint.value) endpoint.focus();
       else if (!model.value) model.focus();
@@ -825,9 +841,36 @@
     if (state.validation.errors.some((item) => ADVANCED_FIELDS.includes(item.field))) {
       $('#advancedSettings').open = true;
     }
-    $('#validationMessage').textContent = state.validation.valid
-      ? t('validationReady')
-      : t('validationIssues', { count: state.validation.errors.length });
+    const validationMessage = $('#validationMessage');
+    const issueItems = state.validation.valid
+      ? []
+      : state.validation.errors
+          .map((item) => {
+            const field = fields[item.field];
+            if (!field || !item.message) return null;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'lint-issue-button';
+            button.textContent = item.message;
+            button.addEventListener('click', () => focusValidationField(item.field));
+            return button;
+          })
+          .filter(Boolean);
+    if (issueItems.length) {
+      const summary = document.createElement('div');
+      summary.textContent = t('validationIssues', { count: state.validation.errors.length });
+      const list = document.createElement('ul');
+      issueItems.forEach((button) => {
+        const li = document.createElement('li');
+        li.append(button);
+        list.append(li);
+      });
+      validationMessage.replaceChildren(summary, list);
+    } else {
+      validationMessage.textContent = state.validation.valid
+        ? t('validationReady')
+        : t('validationIssues', { count: state.validation.errors.length });
+    }
     Object.keys(fields).forEach((name) => {
       const field = fields[name];
       const error = $(`#${name}Error`);
@@ -837,6 +880,33 @@
       else field.removeAttribute('aria-errormessage');
       if (error) error.textContent = issue ? issue.message : '';
     });
+    renderContentCount();
+  }
+
+  function focusValidationField(name) {
+    const field = fields[name];
+    if (!field) return;
+    const advancedDetails = field.closest('details');
+    if (advancedDetails) advancedDetails.open = true;
+    field.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    field.focus({ preventScroll: true });
+  }
+
+  function renderContentCount() {
+    const count = $('#contentCount');
+    if (!count) return;
+    const length = String(fields.content.value || '').length;
+    const limit = Canvas.MAX_RENDER_INPUT_LENGTH || 4096;
+    count.textContent = t('contentCount', { count: length.toLocaleString(), limit });
+    count.classList.toggle('is-over-limit', length > limit);
+  }
+
+  function updateTemplateDescription() {
+    const hint = $('#templateDescription');
+    if (!hint) return;
+    const template = Core.TEMPLATES.find((item) => item.id === $('#templateSelect').value);
+    hint.textContent = template ? t(template.descKey) : '';
+    hint.hidden = !template;
   }
 
   function renderPreview(parsedTemplate) {
@@ -1103,11 +1173,14 @@
         });
         container.append(details);
       });
-      $('#functionResultsStatus').textContent = t('functionResultsLabel');
+      $('#functionResultsStatus').textContent = t('functionBrowseStatus', {
+        count: Core.functions.length,
+      });
       return;
     }
     container.setAttribute('role', 'listbox');
-    const results = functionBrowser.search(normalizedQuery, 24);
+    const matches = functionBrowser.search(normalizedQuery, Core.functions.length);
+    const results = matches.slice(0, 24);
     $('#functionSearch').setAttribute('aria-expanded', 'true');
     if (!results.length) {
       const empty = document.createElement('p');
@@ -1118,7 +1191,10 @@
       return;
     }
     results.forEach((entry) => makeFunctionButton(entry, container));
-    $('#functionResultsStatus').textContent = `${results.length} ${t('functionResultsLabel')}`;
+    $('#functionResultsStatus').textContent = t(
+      matches.length > results.length ? 'functionSearchLimited' : 'functionSearchCount',
+      { count: matches.length, shown: results.length },
+    );
   }
 
   function closeFunctionResults() {
@@ -1149,8 +1225,12 @@
     const input = fields.content;
     const start = input.selectionStart;
     const end = input.selectionEnd;
+    const selection = Core.functionInsertionSelection(insertion, start);
     input.setRangeText(insertion, start, end, 'end');
-    rememberContentSelection();
+    if (selection) {
+      input.setSelectionRange(selection.start, selection.end);
+      rememberContentSelection();
+    }
     scheduleRender();
     input.focus();
     showToast(t('inserted', { name: entry.n }));
@@ -1179,6 +1259,7 @@
       const draft = draftSession.load();
       if (draft.ok && draft.config) {
         loadConfig(draft.config);
+        updateTemplateDescription();
         window.setTimeout(() => showToast(t('draftRestored')), 0);
       } else if (draft.reason === 'unsupported-schema') {
         setDraftNotice('draftIncompatible', {
@@ -1197,16 +1278,21 @@
     $('#templateSelect').addEventListener('change', (event) => {
       const template = Core.TEMPLATES.find((item) => item.id === event.target.value);
       if (!template) return;
+      updateTemplateDescription();
       loadConfig(template.config, t(template.nameKey));
       scheduleDraftSave();
     });
     $('#configForm').addEventListener('input', (event) => {
+      if (event.target.closest('#barBuilder')) return;
       if (event.target === fields.content) {
         rememberContentSelection();
+        renderContentCount();
       }
       scheduleRender();
     });
-    $('#configForm').addEventListener('change', scheduleRender);
+    $('#configForm').addEventListener('change', (event) => {
+      if (!event.target.closest('#barBuilder')) scheduleRender();
+    });
     fields.content.addEventListener('scroll', syncContentHighlightScroll, { passive: true });
     for (const eventName of ['click', 'keyup', 'select']) {
       fields.content.addEventListener(eventName, rememberContentSelection);
@@ -1231,6 +1317,22 @@
         field.addEventListener('change', updateBarBuilder);
       }
       $('#barInsertButton').addEventListener('click', insertBarContent);
+      $('#barCopyButton').addEventListener('click', copyBarContent);
+      fields.content.addEventListener('keydown', (event) => {
+        if (
+          !(event.ctrlKey || event.metaKey) ||
+          event.shiftKey ||
+          event.altKey ||
+          event.key.toLowerCase() !== 'z' ||
+          event.isComposing
+        )
+          return;
+        const undo = state.barUndo;
+        if (undo && undo.before === state.undoConfig && fields.content.value === undo.after) {
+          event.preventDefault();
+          $('#undoConfigButton').click();
+        }
+      });
     }
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || $('#glyphPicker').hidden || $('#aiAssistantDialog').open)
@@ -1370,9 +1472,19 @@
         return;
       }
       const previous = state.undoConfig;
+      const bar = state.barUndo;
+      state.barUndo = null;
       state.undoConfig = null;
       $('#undoConfigButton').disabled = true;
-      loadConfig(previous);
+      if (bar?.before === previous) {
+        const input = fields.content;
+        input.value = previous.content;
+        input.focus({ preventScroll: true });
+        input.setSelectionRange(bar.start, bar.end);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      } else {
+        loadConfig(previous);
+      }
       scheduleDraftSave();
     });
     $('#loadIncomingDraftButton').addEventListener('click', () => {

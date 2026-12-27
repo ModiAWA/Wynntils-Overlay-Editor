@@ -6,10 +6,10 @@ This guide is for people using a hosted Wynntils Overlay Editor page. The editor
 
 ## Basic workflow
 
-1. Open the hosted page provided for the project.
-2. Load the FPS, coordinates, or General Information example, or start with empty Content.
-3. Edit the template in the Content field. Use the function catalog on the right to search and insert expressions.
-4. Follow the preview and status messages to address syntax, type, or unsupported-simulation warnings.
+1. Open the hosted page provided for the project; the Quick start panel at the top gives a three-step overview.
+2. Load the FPS, coordinates, or General Information example, or start with empty Content; the hint under the selector describes the chosen example.
+3. Edit the template in the Content field and use the function catalog on the right to search and insert expressions; after insertion the first example argument is selected so you can type over it. A live character count with the simulation limit is shown below the editor.
+4. Follow the preview and status messages to address syntax, type, or unsupported-simulation warnings; select a validation issue to focus its field directly.
 5. Adjust Color Template, shadow, font size, Fit Text, background, border, and other Info Box options.
 6. Select Copy Content, then create or edit an Info Box in Wynntils → Overlay Management.
 
@@ -36,9 +36,11 @@ The catalog comes from a pinned Wynntils snapshot. The page does not request liv
 
 ### Building a bar overlay
 
-Open the Bar overlay builder panel in the form and configure the source (health, mana, sprint, or a custom CappedValue expression), width (1–40 cells), fill and track colors, cell glyph, and whether to show current/cap after the bar. The panel live-updates an example preview and the Content that will be inserted; selecting Insert into Content replaces the current selection, and Undo replacement restores it.
+Open **Bar overlay builder** and choose health, mana, or sprint. Choose a whole number from 1 to 40 for the width, then adjust the colors, glyph, and value label. The preview uses sample data. In game, the bar follows the live value.
 
-The generated Content uses functions such as `percentage`, `repeat`, and `with_color`, so the game computes the fill length from the live value and the bar keeps working in game. A custom source must be a single expression that returns CappedValue (for example `capped(50;200)`) and cannot contain braces or line breaks.
+The generated Content uses functions such as `safe_divide`, `repeat`, and `with_color`, so the game computes the fill length from the live value and the bar keeps working in game. A custom source must be a single expression that returns CappedValue (for example `capped(50;200)`) and cannot contain braces or line breaks.
+
+**Copy bar** copies just the expression. **Insert into Content** replaces the selection or inserts at the caret. To restore the original text and selection, click **Undo replacement** or press Ctrl+Z (Cmd+Z on macOS) in Content immediately after insertion.
 
 ### Colors and formatting
 

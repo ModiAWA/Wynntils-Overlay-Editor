@@ -519,7 +519,6 @@ test('bar overlay generator emits dynamic Content that renders the live ratio', 
   assert.equal(cellsOf(health.cells, '#55FF55FF'), 7);
   assert.equal(cellsOf(health.cells, '#3A3A3AFF'), 3);
   assert.ok(health.text.endsWith('1000/1280'));
-  assert.ok(health.content.includes('clamp(percentage(capped_health);0;100)'));
   assert.ok(health.content.includes('{current(capped_health)}/{cap(capped_health)}'));
 
   // 82/100 mana over 12 cells floors to 9 forever-following filled cells.
@@ -532,7 +531,7 @@ test('bar overlay generator emits dynamic Content that renders the live ratio', 
   });
   assert.equal(cellsOf(mana.cells, '#55FFFFFF'), 9);
   assert.equal(cellsOf(mana.cells, '#202020FF'), 3);
-  assert.doesNotMatch(mana.content, /current\(/);
+  assert.doesNotMatch(mana.content, /\{current\(/);
 
   // 91/100 sprint over 3 cells floors to 2, and a custom CappedValue works too.
   const sprint = build({ sourceId: 'sprint', width: 3, showValue: false });
@@ -541,6 +540,44 @@ test('bar overlay generator emits dynamic Content that renders the live ratio', 
   const custom = build({ sourceId: 'custom', customSource: 'capped(50;200)', width: 20 });
   assert.equal(cellsOf(custom.cells, '#55FF55FF'), 5);
   assert.equal(cellsOf(custom.cells, '#3A3A3AFF'), 15);
+
+  for (const [current, cap, width, filled] of [
+    [1, 3, 3, 1],
+    [2, 3, 3, 2],
+    [1, 3, 6, 2],
+    [1, 3, 10, 3],
+    [0, 3, 3, 0],
+    [5, 0, 3, 0],
+    [-1, 3, 3, 0],
+    [4, 3, 3, 3],
+    [3, 3, 40, 40],
+  ]) {
+    const bar = build({
+      sourceId: 'custom',
+      customSource: `capped(${current};${cap})`,
+      width,
+      showValue: false,
+    });
+    assert.equal(Core.analyzeTemplate(bar.content, 'en').valid, true);
+    assert.equal(cellsOf(bar.cells, '#55FF55FF'), filled);
+    assert.equal(cellsOf(bar.cells, '#3A3A3AFF'), width - filled);
+  }
+  for (const customSource of [
+    'health',
+    'capped(',
+    '{capped_health}',
+    'capped(1)',
+    'capped("x";2)',
+    'missing_fn',
+    'capped(unknown;3)',
+    '42',
+  ]) {
+    assert.throws(() => BarOverlay.buildContent({ sourceId: 'custom', customSource }), {
+      name: 'TypeError',
+    });
+  }
+  const nested = build({ sourceId: 'custom', customSource: 'capped(add(1;1);3)', width: 3 });
+  assert.equal(cellsOf(nested.cells, '#55FF55FF'), 2);
 
   assert.throws(() => BarOverlay.buildContent({ fillColor: 'red' }), /Invalid bar color/);
   assert.throws(() => BarOverlay.buildContent({ sourceId: 'nope' }), /Unknown bar source/);
@@ -552,11 +589,11 @@ test('bar overlay generator emits dynamic Content that renders the live ratio', 
   assert.throws(() => BarOverlay.buildContent({ glyph: '██' }), /Invalid bar glyph/);
   assert.throws(
     () => BarOverlay.buildContent({ sourceId: 'custom', customSource: 'capped_health}' }),
-    /Invalid custom bar source expression/,
+    /braces or line breaks/,
   );
   assert.throws(
     () => BarOverlay.buildContent({ sourceId: 'custom', customSource: 'capped_health\nfps' }),
-    /Invalid custom bar source expression/,
+    /braces or line breaks/,
   );
   assert.equal(Array.from(BarOverlay.GLYPHS).join(''), '█▰▬■');
   assert.equal(BarOverlay.normalize({ width: 0 }).width, 1);
@@ -607,8 +644,7 @@ test('bar builder UI is wired with bilingual strings and a versioned script', ()
   assert.match(app, /BarOverlay\.buildContent/);
   assert.match(app, /Core\.insertContent\(/);
   assert.match(html, /id="barPreview"/);
-  assert.match(app, /Core\.analyzeExpression\(/);
-  assert.match(app, /returnType !== 'CappedValue'/);
+  assert.match(html, /id="barCopyButton"/);
   assert.match(app, /state\.undoConfig = Core\.clone\(configFromForm\(\)\)/);
 });
 
@@ -780,6 +816,28 @@ test('format-code scanning ignores braces and ampersands inside quoted expressio
   assert.equal(Core.lintContent(valid, 'zh').valid, true);
   assert.equal(Core.validateConfig({ ...Core.defaultConfig(), content: valid }, 'zh').valid, true);
   assert.equal(Core.lintContent('prefix &z suffix', 'zh').valid, false);
+});
+
+test('function insertion helper exposes the first example argument range', () => {
+  const selection = (name) => {
+    const insertion = Core.functionInsertion(Core.functionIndex.get(name));
+    return Core.functionInsertionSelection(insertion, 4);
+  };
+  for (const name of ['concat', 'greater_than', 'location', 'if_string']) {
+    const insertion = Core.functionInsertion(Core.functionIndex.get(name));
+    const range = selection(name);
+    assert.ok(range, `${name} should expose an argument selection`);
+    const selected = insertion.slice(range.start - 4, range.end - 4);
+    assert.ok(selected.length > 0, `${name} selection must not be empty`);
+    const parsed = SandboxContext.WynntilsTemplateParser.parseTemplate(insertion);
+    const first = parsed.expressions[0].expression.args[0];
+    assert.equal(selected, first.kind === 'String' ? first.value : first.raw, name);
+  }
+  assert.equal(selection('fps'), null);
+  const concatInsertion = Core.functionInsertion(Core.functionIndex.get('concat'));
+  const range = Core.functionInsertionSelection(concatInsertion, 0);
+  assert.equal(concatInsertion.slice(range.start, range.end), 'Example');
+  assert.deepEqual(JSON.parse(JSON.stringify(range)), { start: range.start, end: range.end });
 });
 
 test('manual content insertion replaces the selected range and advances the caret', () => {
