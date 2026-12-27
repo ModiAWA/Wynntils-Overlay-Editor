@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>Wynntils Overlay Editor</title>
-    <link rel="stylesheet" href="styles.css?v=24" />
+    <link rel="stylesheet" href="styles.css?v=26" />
   </head>
   <body class="wynntils-overlay-editor-standalone">
     <div id="wynntils-overlay-editor">
@@ -301,6 +301,7 @@
                         max="40"
                         step="1"
                         value="10"
+                        aria-describedby="barWidthHelp barError"
                       />
                       <small class="help" data-i18n="barWidthHelp">1–40 格。</small>
                     </label>
@@ -316,6 +317,7 @@
                       value="capped_health"
                       data-i18n-placeholder="barCustomSourcePlaceholder"
                       placeholder="例如：capped(50;200)"
+                      aria-describedby="barCustomSourceHelp barError"
                     />
                     <small class="help" data-i18n="barCustomSourceHelp"
                       >填写返回 CappedValue 的表达式，例如 capped(50;200)。</small
@@ -347,14 +349,26 @@
                         <option value="■">■</option>
                       </select>
                     </label>
-                    <span class="toggle-row"
-                      ><input id="barShowValueInput" type="checkbox" checked /><span
-                        class="toggle"
-                        aria-hidden="true"
-                      ></span
-                      ><span class="toggle-value" data-i18n="barShowValueLabel"
-                        >显示当前值/上限</span
-                      ></span
+                    <label class="field checkbox-field">
+                      <span class="field-label"
+                        ><span data-i18n="barShowValueLabel">显示当前值/上限</span></span
+                      >
+                      <span class="toggle-row"
+                        ><input id="barShowValueInput" type="checkbox" checked /><span
+                          class="toggle"
+                          aria-hidden="true"
+                        ></span
+                        ><span class="toggle-value" data-i18n="barShowValueToggle"
+                          >在进度条后显示数值</span
+                        ></span
+                      >
+                    </label>
+                  </div>
+                  <div class="bar-preview-row">
+                    <span class="field-label" data-i18n="barPreviewLabel">示例预览</span>
+                    <div id="barPreview" class="bar-preview" aria-hidden="true"></div>
+                    <small class="help" data-i18n="barPreviewNote"
+                      >预览使用模拟示例值；游戏内会按实时数值计算填充长度。</small
                     >
                   </div>
                   <div class="bar-output-row">
@@ -705,11 +719,11 @@
     <script src="js/ai-assistant.js?v=11"></script>
     <script src="js/function-catalog.js?v=2"></script>
     <script src="js/editor-formatting.js?v=3"></script>
-    <script src="js/editor-core.js?v=27"></script>
-    <script src="js/bar-overlay.js?v=1"></script>
+    <script src="js/editor-core.js?v=29"></script>
+    <script src="js/bar-overlay.js?v=2"></script>
     <script src="js/preview-controller.js?v=3"></script>
     <script src="js/function-browser.js?v=1"></script>
     <script src="js/ai-controller.js?v=1"></script>
-    <script src="js/app.js?v=26"></script>
+    <script src="js/app.js?v=28"></script>
   </body>
 </html>

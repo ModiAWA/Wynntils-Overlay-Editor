@@ -30,6 +30,7 @@ Wynntils Overlay Editor 是一个非官方社区工具，用于创建和预览 W
 
 - 直接在浏览器中编辑 Wynntils Content，并保留输入法、选择、撤销和键盘操作。
 - 离线函数搜索、语法高亮、校验、示例说明和 Canvas 预览。
+- Bar 叠层生成器：用表单配置数据源、宽度、颜色和条格字符，生成按实时比例计算的进度条 Content。
 - 对无法依赖游戏实时状态的函数显示明确的示例值或占位提示。
 - 可选的 OpenAI-compatible AI 助手；不会自动覆盖 Content，应用前需要用户确认。
 - 草稿只保存显式允许的 Info Box 配置，不保存 API Key、端点、模型或 AI 对话。

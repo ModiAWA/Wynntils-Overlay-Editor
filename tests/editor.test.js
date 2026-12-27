@@ -550,6 +550,15 @@ test('bar overlay generator emits dynamic Content that renders the live ratio', 
   );
   assert.throws(() => BarOverlay.buildContent({ glyph: '"' }), /Invalid bar glyph/);
   assert.throws(() => BarOverlay.buildContent({ glyph: '██' }), /Invalid bar glyph/);
+  assert.throws(
+    () => BarOverlay.buildContent({ sourceId: 'custom', customSource: 'capped_health}' }),
+    /Invalid custom bar source expression/,
+  );
+  assert.throws(
+    () => BarOverlay.buildContent({ sourceId: 'custom', customSource: 'capped_health\nfps' }),
+    /Invalid custom bar source expression/,
+  );
+  assert.equal(Array.from(BarOverlay.GLYPHS).join(''), '█▰▬■');
   assert.equal(BarOverlay.normalize({ width: 0 }).width, 1);
   assert.equal(BarOverlay.normalize({ width: 999 }).width, 40);
   assert.equal(BarOverlay.normalize({ width: 'abc' }).width, BarOverlay.DEFAULT_OPTIONS.width);
@@ -597,6 +606,10 @@ test('bar builder UI is wired with bilingual strings and a versioned script', ()
   assert.match(app, /WynntilsBarOverlay/);
   assert.match(app, /BarOverlay\.buildContent/);
   assert.match(app, /Core\.insertContent\(/);
+  assert.match(html, /id="barPreview"/);
+  assert.match(app, /Core\.analyzeExpression\(/);
+  assert.match(app, /returnType !== 'CappedValue'/);
+  assert.match(app, /state\.undoConfig = Core\.clone\(configFromForm\(\)\)/);
 });
 
 test('draft storage persists only the explicit Info Box configuration whitelist', () => {

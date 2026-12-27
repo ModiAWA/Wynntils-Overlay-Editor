@@ -580,6 +580,33 @@ body.wynntils-overlay-editor-standalone > #wynntils-overlay-editor {
   .bar-output-row .mini-button {
     flex: none;
   }
+  .bar-preview-row {
+    display: grid;
+    gap: 7px;
+    margin-top: 13px;
+  }
+  .bar-preview {
+    min-height: 44px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 10px 12px;
+    border: 1px solid var(--woe-border);
+    border-radius: 7px;
+    background: var(--woe-code);
+    font:
+      18px/1.35 ui-monospace,
+      SFMono-Regular,
+      Consolas,
+      monospace;
+    letter-spacing: 0.02em;
+    overflow-wrap: anywhere;
+    white-space: pre;
+  }
+  .bar-preview.is-empty::before {
+    content: '—';
+    color: var(--woe-placeholder);
+  }
   .validation-message {
     min-height: 20px;
     margin-top: 18px;

@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "assets": {
     "styles.css": {
-      "hash": "767f365033d42ac1a0501e2b65828c9602f076136604656f765ba4a0de90d2c3",
-      "version": "24"
+      "hash": "2f8e9eb5e43a433d281e8d5195efe02dfcf9a45901d43dd25a6eed9e117c0a3d",
+      "version": "26"
     },
     "js/functions.generated.js": {
       "hash": "346d6ed522a2aa61b2c472a46fd3886962ca74361762482661a0143cc7fbde58",
@@ -58,12 +58,12 @@
       "version": "3"
     },
     "js/editor-core.js": {
-      "hash": "f6dcd4c1d5a2000d3aace94d71ad3681372bc7645fcd6ba8ffdca4242c62c95e",
-      "version": "27"
+      "hash": "75b2e9a7839619b7d947c679e035b3b72dcead7bef263e95f384402b20081dd3",
+      "version": "29"
     },
     "js/bar-overlay.js": {
-      "hash": "b43628f947cdc2e6b9fb4a608beabd6fbaefaeaf2f5ee26d34371ab694c56cdd",
-      "version": "1"
+      "hash": "0acbc21fcfaf0f8eea8bf0d904c045ad58ac497eaf6789cb97b5730856a5f108",
+      "version": "2"
     },
     "js/preview-controller.js": {
       "hash": "2efc7a11dca55106587eec585be762133df3edffb9442e69f6b3fa0cefaead8e",
@@ -78,8 +78,8 @@
       "version": "1"
     },
     "js/app.js": {
-      "hash": "f5ce6cbc5a4c913bac69eab02b057653a9e718a5204ade8633f6f1fccd7147a9",
-      "version": "26"
+      "hash": "e789d7ee0e66c94801898fc18e1539d6e6cd1f517ea90e3fea0b7d5e4e09f1dc",
+      "version": "28"
     }
   }
 }

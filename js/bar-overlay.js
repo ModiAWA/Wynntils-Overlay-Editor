@@ -20,6 +20,9 @@
   const HEX_COLOR = /^#[0-9a-f]{6}$/i;
   // A glyph is interpolated into a quoted string literal, so quoting characters are refused.
   const UNSAFE_GLYPH = /["'\\{};]/;
+  // A source expression is embedded inside other function calls, so it cannot break out of the
+  // enclosing template braces or add expression lines of its own.
+  const UNSAFE_SOURCE = /[{}]/;
   const DEFAULT_OPTIONS = Object.freeze({
     sourceId: 'capped_health',
     customSource: 'capped_health',
@@ -34,6 +37,9 @@
     if (options.sourceId === 'custom') {
       const expression = String(options.customSource == null ? '' : options.customSource).trim();
       if (!expression) throw new TypeError('A custom bar source requires an expression.');
+      if (UNSAFE_SOURCE.test(expression) || /[\r\n]/.test(expression)) {
+        throw new TypeError('Invalid custom bar source expression.');
+      }
       return expression;
     }
     return options.sourceId;

@@ -406,6 +406,51 @@
     };
   }
 
+  function barSourceProblem(options) {
+    if (options.sourceId !== 'custom') return '';
+    const expression = String(options.customSource || '').trim();
+    if (!expression) return t('barSourceRequired');
+    if (/[{}]/.test(expression) || /[\r\n]/.test(expression)) return t('barSourceInvalid');
+    const analysis = Core.analyzeExpression(expression, state.lang);
+    if (!analysis.valid) return analysis.message || t('barInvalid');
+    if (analysis.returnType !== 'CappedValue') {
+      return t('barSourceType', { type: analysis.returnType || '—' });
+    }
+    return '';
+  }
+
+  function renderBarPreview(content) {
+    const preview = $('#barPreview');
+    if (!preview) return;
+    preview.replaceChildren();
+    if (!content) {
+      preview.classList.add('is-empty');
+      return;
+    }
+    let glyphs = [];
+    try {
+      const evaluation = Core.evaluateTemplate(content);
+      const sample = String(evaluation.text || '');
+      glyphs = Canvas.parseFormattedText(sample).lines[0] || [];
+    } catch (_error) {
+      glyphs = [];
+    }
+    preview.classList.remove('is-empty');
+    if (!glyphs.length) {
+      preview.classList.add('is-empty');
+      return;
+    }
+    const fragment = document.createDocumentFragment();
+    glyphs.forEach((glyph) => {
+      const span = document.createElement('span');
+      span.textContent = glyph.char;
+      const color = String(glyph.style?.color || '#FFFFFFFF');
+      span.style.color = `${color.slice(0, 7)}${color.length >= 9 ? color.slice(7, 9) : 'FF'}`;
+      fragment.append(span);
+    });
+    preview.append(fragment);
+  }
+
   function updateBarBuilder() {
     if (!barFields.source) return '';
     const output = $('#barOutput');
@@ -413,22 +458,28 @@
     const insertButton = $('#barInsertButton');
     const customField = $('#barCustomSourceField');
     if (customField) customField.hidden = barFields.source.value !== 'custom';
+    const options = barOptionsFromForm();
     let content = '';
-    let failure = '';
-    try {
-      content = BarOverlay.buildContent(barOptionsFromForm());
-    } catch (_error) {
-      failure = t('barInvalid');
+    let failure = barSourceProblem(options);
+    if (!failure) {
+      try {
+        content = BarOverlay.buildContent(options);
+      } catch (_error) {
+        failure = t('barInvalid');
+      }
     }
     if (output) output.textContent = content || '—';
     if (error) error.textContent = failure;
     if (insertButton) insertButton.disabled = !content;
+    renderBarPreview(content);
     return content;
   }
 
   function insertBarContent() {
     const content = updateBarBuilder();
     if (!content) return;
+    state.undoConfig = Core.clone(configFromForm());
+    $('#undoConfigButton').disabled = false;
     const input = fields.content;
     const result = Core.insertContent(
       input.value,

@@ -384,4 +384,44 @@ test('bar builder previews and inserts dynamic bar Content', async ({ page }) =>
   expect(after).not.toBe(before);
   expect(after).toContain('with_color(styled_text(repeat("█"');
   expect(after).toContain('{current(capped_health)}/{cap(capped_health)}');
+
+  // The generated insertion participates in the existing undo flow.
+  await page.locator('#undoConfigButton').click();
+  await expect(page.locator('#contentInput')).toHaveValue(before);
+});
+
+test('bar builder previews colored cells and explains invalid custom sources', async ({ page }) => {
+  await page.locator('#barBuilder summary').click();
+  const preview = page.locator('#barPreview');
+  await expect(preview.locator('span')).toHaveCount(20);
+  expect(
+    await preview
+      .locator('span')
+      .evaluateAll((nodes) => nodes.map((node) => node.textContent).join('')),
+  ).toBe('██████████ 1000/1280');
+  const previewColors = await preview
+    .locator('span')
+    .evaluateAll((nodes) => nodes.slice(0, 12).map((node) => node.style.color));
+  expect(previewColors.filter((color) => color === 'rgb(85, 255, 85)')).toHaveLength(7);
+  expect(previewColors.filter((color) => color === 'rgb(58, 58, 58)')).toHaveLength(3);
+
+  await page.locator('#barSourceInput').selectOption('custom');
+  await page.locator('#barCustomSourceInput').fill('fps');
+  await expect(page.locator('#barError')).toContainText('CappedValue');
+  await expect(page.locator('#barInsertButton')).toBeDisabled();
+  await expect(preview.locator('span')).toHaveCount(0);
+
+  await page.locator('#barCustomSourceInput').fill('capped(50;200)');
+  await expect(page.locator('#barError')).toHaveText('');
+  await expect(page.locator('#barInsertButton')).toBeEnabled();
+  await expect(preview).toContainText('50/200');
+
+  await page.locator('#barWidthInput').fill('999');
+  await page.locator('#barWidthInput').dispatchEvent('change');
+  await expect(page.locator('#barOutput')).toContainText(';40);100');
+  await expect(preview.locator('span')).toHaveCount(47);
+
+  await page.locator('.bar-builder-row .toggle').click();
+  await expect(page.locator('#barShowValueInput')).not.toBeChecked();
+  await expect(preview.locator('span')).toHaveCount(40);
 });

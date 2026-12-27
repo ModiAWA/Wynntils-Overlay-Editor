@@ -43,6 +43,7 @@ git diff --check
 - js/editor-core.js：编辑器兼容层、校验和示例配置。
 - js/editor-formatting.js：格式化、格式码扫描、颜色应用和文本插入。
 - js/template-simulator.js：固定示例状态下的安全函数模拟。
+- js/bar-overlay.js：Bar（进度条）Content 生成器，不依赖页面 DOM。
 - js/canvas-renderer.js：格式码、字体加载器、控制序列与字形（glyph）的 Canvas 渲染。
 - js/preview-controller.js：预览状态、警告和渲染调度。
 - js/function-catalog.js：函数索引、别名、分类、搜索和插入示例。

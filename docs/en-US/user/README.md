@@ -34,6 +34,12 @@ Plain text, functions, arguments, strings, numbers, and template punctuation rec
 
 The catalog comes from a pinned Wynntils snapshot. The page does not request live game state; values that cannot be known offline use an example value or an explicit placeholder.
 
+### Building a bar overlay
+
+Open the Bar overlay builder panel in the form and configure the source (health, mana, sprint, or a custom CappedValue expression), width (1–40 cells), fill and track colors, cell glyph, and whether to show current/cap after the bar. The panel live-updates an example preview and the Content that will be inserted; selecting Insert into Content replaces the current selection, and Undo replacement restores it.
+
+The generated Content uses functions such as `percentage`, `repeat`, and `with_color`, so the game computes the fill length from the live value and the bar keeps working in game. A custom source must be a single expression that returns CappedValue (for example `capped(50;200)`) and cannot contain braces or line breaks.
+
 ### Colors and formatting
 
 Minecraft and Wynntils formatting codes, Color Templates, and color-returning functions are approximated in the preview. Literal colors use eight hexadecimal digits (**&#RRGGBBAA**); validation rejects incomplete or malformed codes.
